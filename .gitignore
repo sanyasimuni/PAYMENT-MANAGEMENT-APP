@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+dist
+.DS_Store
+*.log
+.prisma
+.vercel
+.turbo
+.swc
+.tsbuildinfo
+*.db
+.sqlite
+.sqlite3
+.env
+.env.local
+.env.*.local

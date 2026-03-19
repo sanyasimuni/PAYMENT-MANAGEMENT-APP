@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-secrets
+type: Opaque
+data:
+  # Base64 encoded values
+  # DATABASE_URL: base64(postgresql://admin:password123@postgres:5432/fintrak)
+  DATABASE_URL: cG9zdGdyZXNxbDovL2FkbWluOnBhc3N3b3JkMTIzQHBvc3RncmVzOjU0MzIvZmludHJhaw==
+  NEXTAUTH_SECRET: YXdlc29tZS1zZWNyZXQta2V5LWRvLW5vdC1zaGFyZQ==
+  NEXTAUTH_URL: aHR0cDovL2xvY2FsaG9zdDozMDAw

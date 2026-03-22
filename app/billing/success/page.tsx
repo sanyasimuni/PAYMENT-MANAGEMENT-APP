@@ -13,18 +13,18 @@ export default function SuccessPage() {
   const [countdown, setCountdown] = useState(5);
 
   useEffect(() => {
+    if (countdown <= 0) {
+      router.push("/dashboard?justUpgraded=true");
+      router.refresh();
+    }
+  }, [countdown, router]);
+
+  useEffect(() => {
     const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          router.push("/dashboard?justUpgraded=true");
-          return 0;
-        }
-        return prev - 1;
-      });
+      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [router]);
+  }, []);
 
   return (
     <>

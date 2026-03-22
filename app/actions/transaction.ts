@@ -14,45 +14,86 @@ export async function createTransaction(params: {
   gateway?: string;
 }) {
   try {
-    // 1. Create Transaction Record
-    const transaction = await prisma.transaction.create({
-      data: {
-        userId: params.userId,
-        amount: params.amount,
-        recipient: params.recipient,
-        type: params.type,
-        method: params.method,
-        gateway: params.gateway,
-        status: "COMPLETED",
-      },
-    });
+    const amount = Number(params.amount);
+    if (isNaN(amount) || amount <= 0) {
+      return { success: false, error: "Invalid amount" };
+    }
 
-    // 2. Create Notification Record
-    await prisma.notification.create({
-      data: {
-        userId: params.userId,
-        title: `${params.type} Successful`,
-        message: `₹${params.amount} sent to ${params.recipient} via ${params.gateway || params.method}`,
-        type: "success",
-      },
-    });
-
-    // 3. Send Email Notification
-    if (params.userEmail) {
-      await sendTransactionEmail({
-        to: params.userEmail,
-        amount: params.amount,
-        type: params.method,
-        recipient: params.recipient,
-        txnId: transaction.id,
+    // Use a Prisma transaction to ensure atomicity
+    const result = await prisma.$transaction(async (tx) => {
+      // 1. Check sender balance
+      const sender = await tx.user.findUnique({
+        where: { id: params.userId },
+        select: { balance: true }
       });
+
+      if (!sender) throw new Error("User not found");
+      
+      if (params.type === "SEND" || params.type === "BILL_PAY") {
+        if (sender.balance < amount) {
+          throw new Error("Insufficient balance");
+        }
+
+        // 2. Deduct from sender
+        await tx.user.update({
+          where: { id: params.userId },
+          data: { balance: { decrement: amount } }
+        });
+      } else if (params.type === "RECEIVE") {
+        // 3. Add to sender (if it's a receive/deposit)
+        await tx.user.update({
+          where: { id: params.userId },
+          data: { balance: { increment: amount } }
+        });
+      }
+
+      // 4. Create Transaction Record
+      const transaction = await tx.transaction.create({
+        data: {
+          userId: params.userId,
+          amount: amount,
+          recipient: params.recipient,
+          type: params.type,
+          method: params.method,
+          gateway: params.gateway,
+          status: "COMPLETED",
+        },
+      });
+
+      // 5. Create Notification Record
+      await tx.notification.create({
+        data: {
+          userId: params.userId,
+          title: `${params.type} Successful`,
+          message: `₹${amount} ${params.type === 'RECEIVE' ? 'received from' : 'sent to'} ${params.recipient} via ${params.gateway || params.method}`,
+          type: "success",
+        },
+      });
+
+      return transaction;
+    });
+
+    // 6. Send Email Notification (outside transaction for better performance)
+    if (params.userEmail) {
+      try {
+        await sendTransactionEmail({
+          to: params.userEmail,
+          amount: amount,
+          type: params.method,
+          recipient: params.recipient,
+          txnId: result.id,
+        });
+      } catch (e) {
+        console.error("Failed to send email:", e);
+      }
     }
 
     revalidatePath("/dashboard");
-    return { success: true, transactionId: transaction.id };
-  } catch (error) {
+    revalidatePath("/dashboard/transactions");
+    return { success: true, transactionId: result.id };
+  } catch (error: any) {
     console.error("Failed to create transaction:", error);
-    return { success: false, error: "Database Synchronization Failed" };
+    return { success: false, error: error.message || "Database Synchronization Failed" };
   }
 }
 

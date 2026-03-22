@@ -87,6 +87,25 @@ function LockIcon() {
   );
 }
 
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5">
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-1 .67-2.28 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+      <path d="M5.84 14.09c-.22-.67-.35-1.39-.35-2.09s.13-1.42.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 12 4.53z" fill="#EA4335"/>
+    </svg>
+  );
+}
+
+function LinkedInIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
+      <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+    </svg>
+  );
+}
+
 type BillingConfig = { stripeEnabled: boolean; devMode: boolean };
 
 export default function SignupPage() {
@@ -307,6 +326,8 @@ export default function SignupPage() {
         .anim-f5 { animation: slide-up-fade 0.5s 0.70s ease both; }
         .anim-f6 { animation: slide-up-fade 0.5s 0.77s ease both; }
         .anim-f7 { animation: slide-up-fade 0.5s 0.84s ease both; }
+        .anim-f8 { animation: slide-up-fade 0.5s 0.91s ease both; }
+        .anim-f9 { animation: slide-up-fade 0.5s 0.98s ease both; }
         .field-focus {
           transition: border-color 0.2s, box-shadow 0.2s;
         }
@@ -328,8 +349,7 @@ export default function SignupPage() {
         <header className="relative z-10 border-b border-slate-200/60 bg-white/60 backdrop-blur-xl">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
             <Link href="/" className="inline-flex items-center gap-3 no-underline anim-logo">
-              <Logo className="h-9 w-9" />
-              <span className="text-sm font-semibold text-slate-900">UNITRAPAY</span>
+              <Logo className="h-10" />
             </Link>
             <Link
               href="/login"
@@ -559,7 +579,24 @@ export default function SignupPage() {
                     <div className="h-px flex-1 bg-slate-100" />
                   </div>
 
-                  <p className="text-center text-sm font-medium text-slate-500">
+                  <div className="anim-f8 grid grid-cols-2 gap-4">
+                    <Link
+                      href={`/api/auth/google?returnTo=${encodeURIComponent(returnTo)}`}
+                      className="flex items-center justify-center gap-2 h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:border-slate-300 no-underline"
+                    >
+                      <GoogleIcon />
+                      Google
+                    </Link>
+                    <Link
+                      href={`/api/auth/linkedin?returnTo=${encodeURIComponent(returnTo)}`}
+                      className="flex items-center justify-center gap-2 h-12 rounded-xl border border-[#0077b5] bg-[#0077b5] px-4 text-sm font-bold text-white shadow-sm transition hover:opacity-90 no-underline"
+                    >
+                      <LinkedInIcon />
+                      LinkedIn
+                    </Link>
+                  </div>
+
+                  <p className="anim-f9 text-center text-sm font-medium text-slate-500">
                     Already have an account?{" "}
                     <Link
                       href={`/login${returnTo ? `?next=${encodeURIComponent(returnTo)}` : ""}`}

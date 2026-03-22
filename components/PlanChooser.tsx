@@ -42,7 +42,7 @@ export default function PlanChooser({ currentPlan }: { currentPlan: "FREE" | "PR
         window.location.href = String(json.url);
         return;
       }
-      window.location.href = "/checkout";
+      window.location.href = "/checkout?plan=business";
     } finally {
       setIsBusy(false);
     }
@@ -114,7 +114,7 @@ export default function PlanChooser({ currentPlan }: { currentPlan: "FREE" | "PR
             
             <div className="mb-12">
               <div className="flex items-baseline text-white">
-                <span className="text-6xl font-black">$50</span>
+                <span className="text-6xl font-black">₹199</span>
                 <span className="ml-2 text-slate-500 font-bold">/month</span>
               </div>
             </div>

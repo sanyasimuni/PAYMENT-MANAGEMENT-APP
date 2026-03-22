@@ -8,6 +8,7 @@ export async function getCurrentAdmin() {
   return user;
 }
 
+
 export async function requireAdmin() {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/login?error=unauthorized");

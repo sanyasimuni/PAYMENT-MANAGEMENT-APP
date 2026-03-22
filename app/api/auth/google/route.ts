@@ -9,6 +9,8 @@ function base64UrlSha256(input: string) {
   return crypto.createHash("sha256").update(input).digest("base64url");
 }
 
+import { join } from "path";
+
 export async function GET(request: Request) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -24,7 +26,7 @@ export async function GET(request: Request) {
   const codeChallenge = base64UrlSha256(codeVerifier);
 
   const url = new URL(request.url);
-  const redirectUri = `${url.origin}/api/auth/google/callback`;
+  const redirectUri = `${url.origin}/api/auth/callback/google`;
   const returnTo = url.searchParams.get("returnTo") ?? "/dashboard";
 
   const payload = Buffer.from(JSON.stringify({ state, codeVerifier, returnTo }), "utf8").toString("base64url");
@@ -41,11 +43,12 @@ export async function GET(request: Request) {
   authUrl.searchParams.set("client_id", clientId);
   authUrl.searchParams.set("redirect_uri", redirectUri);
   authUrl.searchParams.set("response_type", "code");
-  authUrl.searchParams.set("scope", "openid email profile");
+  authUrl.searchParams.set("scope", "openid profile email");
   authUrl.searchParams.set("state", state);
   authUrl.searchParams.set("code_challenge", codeChallenge);
   authUrl.searchParams.set("code_challenge_method", "S256");
+  authUrl.searchParams.set("access_type", "offline");
+  authUrl.searchParams.set("prompt", "consent");
 
   return NextResponse.redirect(authUrl);
 }
-

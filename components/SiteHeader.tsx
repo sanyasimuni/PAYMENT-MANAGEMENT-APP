@@ -26,7 +26,7 @@ export default function SiteHeader() {
     <header id="top" className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/80 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" className="inline-flex items-center gap-3 no-underline">
-          <Logo className="h-9 w-9" />
+          <Logo />
           <span className="text-sm font-semibold text-slate-900">UNITRAPAY</span>
         </Link>
 

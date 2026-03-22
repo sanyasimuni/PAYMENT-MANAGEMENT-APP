@@ -6,6 +6,11 @@ import { verifySignedValue } from "@/lib/crypto";
 
 const OAUTH_COOKIE = "unitrapay_google_oauth";
 
+import { appendFileSync } from "fs";
+import { join } from "path";
+
+const LOG_FILE = "C:\\google_auth.log";
+
 type CookiePayload = { state: string; codeVerifier: string; returnTo?: string };
 
 export async function GET(request: Request) {
@@ -14,8 +19,8 @@ export async function GET(request: Request) {
   const state = url.searchParams.get("state");
 
   const jar = await cookies();
-  const signed = jar.get(OAUTH_COOKIE)?.value;
-  jar.set(OAUTH_COOKIE, "", { path: "/", expires: new Date(0) });
+  const signed = (await jar).get(OAUTH_COOKIE)?.value;
+  (await jar).delete(OAUTH_COOKIE);
 
   if (!code || !state || !signed) {
     const back = new URL(url.origin);
@@ -49,7 +54,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(back);
   }
 
-  const redirectUri = `${url.origin}/api/auth/google/callback`;
+  const redirectUri = `${url.origin}/api/auth/callback/google`;
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -94,6 +99,7 @@ export async function GET(request: Request) {
   const providerAccountId = String(profile.sub ?? "");
   const email = String(profile.email ?? "").toLowerCase();
   const name = String(profile.name ?? "User");
+  const avatarUrl = String(profile.picture ?? "");
 
   if (!providerAccountId || !email) {
     const back = new URL(url.origin);
@@ -104,8 +110,8 @@ export async function GET(request: Request) {
 
   const user = await prisma.user.upsert({
     where: { email },
-    update: { name, emailVerifiedAt: new Date() },
-    create: { email, name, emailVerifiedAt: new Date() }
+    update: { name, avatarUrl, emailVerifiedAt: new Date() },
+    create: { email, name, avatarUrl, emailVerifiedAt: new Date() }
   });
 
   await prisma.oAuthAccount.upsert({
@@ -120,4 +126,3 @@ export async function GET(request: Request) {
   dest.pathname = returnTo;
   return NextResponse.redirect(dest);
 }
-

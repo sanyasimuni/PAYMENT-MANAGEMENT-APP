@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import LogoutButton from "@/components/LogoutButton";
 import { NotificationProvider } from "@/components/NotificationProvider";
 import { NotificationBell } from "@/components/NotificationBell";
+import Logo from "@/components/Logo";
 
 
 type UserSummary = {
@@ -218,6 +219,12 @@ export default function DashboardFrame({ user, children }: { user: UserSummary; 
 
   const sidebar = (
     <aside className="flex h-full w-72 flex-col border-r border-slate-200 bg-white">
+      <div className="p-7 border-b border-slate-100/50">
+        <Link href="/dashboard" className="no-underline">
+          <Logo />
+        </Link>
+      </div>
+
       <div className="p-5">
         <div className="flex items-center gap-3">
           <Link href="/dashboard/settings" className="group relative shrink-0">

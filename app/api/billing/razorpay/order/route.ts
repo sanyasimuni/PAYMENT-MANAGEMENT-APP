@@ -10,7 +10,7 @@ export async function POST() {
 
   try {
     const options = {
-      amount: 420000, // Amount in paise (INR 4200.00 ~ USD 50)
+      amount: 19900, // Amount in paise (INR 199.00)
       currency: "INR",
       receipt: `rcpt_${Date.now().toString(36)}`,
     };

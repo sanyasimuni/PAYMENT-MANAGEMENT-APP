@@ -3,6 +3,7 @@ import Reveal from "@/components/Reveal";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import ContactForm from "@/components/ContactForm";
+import RealtimeTrust from "@/components/RealtimeTrust";
 
 function CheckItem({ children }: { children: React.ReactNode }) {
   return (
@@ -104,19 +105,8 @@ export default function HomePage() {
                   </a>
                 </div>
 
-                <div className="mt-10 flex items-center gap-3">
-                  <div className="flex -space-x-2">
-                    {["bg-slate-300", "bg-slate-400", "bg-slate-500"].map((color) => (
-                      <span
-                        key={color}
-                        className={`inline-flex h-9 w-9 rounded-full border-2 border-slate-50 ${color}`}
-                        aria-hidden="true"
-                      />
-                    ))}
-                  </div>
-                  <p className="text-sm text-slate-600">
-                    <span className="font-semibold text-slate-900">500+</span> Companies trust UNITRAPAY
-                  </p>
+                <div className="mt-10">
+                  <RealtimeTrust />
                 </div>
               </Reveal>
 
@@ -285,7 +275,9 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-        </section>        <section id="pricing" className="bg-white py-24 sm:py-32">
+        </section>
+
+        <section id="pricing" className="bg-white py-24 sm:py-32">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <Reveal className="text-center mb-20">
               <h2 className="text-5xl font-black tracking-tight text-slate-900 sm:text-6xl">
@@ -297,7 +289,6 @@ export default function HomePage() {
             </Reveal>
 
             <div className="grid gap-8 lg:grid-cols-2 lg:max-w-5xl lg:mx-auto">
-              {/* Free Plan */}
               <Reveal from="left">
                 <div className="bg-white rounded-[3rem] p-12 border border-slate-100 shadow-sm flex flex-col h-full hover:shadow-xl transition-shadow duration-500">
                   <div className="mb-10">
@@ -337,7 +328,6 @@ export default function HomePage() {
                 </div>
               </Reveal>
 
-              {/* Business Pro */}
               <Reveal from="right" delayMs={100}>
                 <div className="bg-[#1a1f2e] rounded-[3rem] p-12 shadow-2xl flex flex-col h-full relative overflow-hidden group">
                   <div className="absolute top-8 right-8">
@@ -357,7 +347,7 @@ export default function HomePage() {
                   
                   <div className="mb-12">
                     <div className="flex items-baseline text-white">
-                      <span className="text-6xl font-black">$50</span>
+                      <span className="text-6xl font-black">₹199</span>
                       <span className="ml-2 text-slate-500 font-bold">/month</span>
                     </div>
                   </div>
@@ -391,7 +381,6 @@ export default function HomePage() {
               </Reveal>
             </div>
 
-            {/* Bottom Features */}
             <div className="mt-32 grid gap-12 md:grid-cols-3">
               <Reveal delayMs={200}>
                 <div className="space-y-6">
@@ -487,7 +476,6 @@ export default function HomePage() {
             </Reveal>
 
             <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-              {/* Left Column - Contact Cards */}
               <div className="lg:col-span-4 space-y-6">
                 <Reveal from="left">
                   <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-100 h-full flex flex-col">
@@ -527,7 +515,6 @@ export default function HomePage() {
                 </Reveal>
               </div>
 
-              {/* Right Column - Form */}
               <div className="lg:col-span-8">
                 <Reveal from="right" delayMs={200}>
                   <div className="bg-white rounded-[3rem] p-2 shadow-sm border border-slate-100 overflow-hidden">

@@ -88,7 +88,7 @@ export default function UpgradeSuccessPage() {
           {/* Payment summary */}
           <div className="flex justify-between items-center bg-white/5 rounded-xl px-5 py-3 mb-8 text-sm">
             <span className="text-white/60">Amount paid</span>
-            <span className="font-bold text-white text-lg">₹29.00</span>
+            <span className="font-bold text-white text-lg">₹199.00</span>
           </div>
 
           {/* Actions */}

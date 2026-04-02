@@ -62,7 +62,12 @@ export default function LoginClient() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const json = await res.json().catch(() => ({}));
+      let json;
+      try {
+        json = await res.json();
+      } catch {
+        json = {};
+      }
       if (!res.ok) { setMessage(json?.error ?? "Login failed."); return; }
       router.push(returnTo);
       router.refresh();
@@ -81,7 +86,12 @@ export default function LoginClient() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ identifier }),
       });
-      const json = await res.json().catch(() => ({}));
+      let json;
+      try {
+        json = await res.json();
+      } catch {
+        json = {};
+      }
       if (!res.ok) { setMessage(json?.error ?? "Could not send OTP."); return; }
       if (json?.debugOtp) setDebugOtp(String(json.debugOtp));
       setMessage("OTP sent. (Demo mode shows OTP below when AUTH_DEBUG=true.)");
@@ -102,7 +112,12 @@ export default function LoginClient() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ identifier, otp }),
       });
-      const json = await res.json().catch(() => ({}));
+      let json;
+      try {
+        json = await res.json();
+      } catch {
+        json = {};
+      }
       if (!res.ok) { setMessage(json?.error ?? "OTP verification failed."); return; }
       router.push(returnTo);
       router.refresh();

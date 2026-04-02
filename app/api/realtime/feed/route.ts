@@ -1,4 +1,7 @@
+export const dynamic = "force-dynamic"; 
 import { NextResponse } from "next/server";
+
+
 
 // Payment source pool for random event generation
 const SOURCES = ["PhonePe", "Google Pay", "Paytm", "BHIM UPI", "HDFC Bank", "ICICI Bank", "Razorpay", "NEFT", "IMPS", "Amazon Pay", "Debit Card", "Credit Card"];

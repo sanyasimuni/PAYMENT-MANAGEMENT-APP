@@ -210,7 +210,12 @@ export default function AdminLoginClient() {
                       headers: { "content-type": "application/json" },
                       body: JSON.stringify({ email, password }),
                     });
-                    const json = await res.json().catch(() => ({}));
+                    let json;
+                    try {
+                      json = await res.json();
+                    } catch {
+                      json = {};
+                    }
                     if (!res.ok) { setMessage(json?.error ?? "Login failed."); return; }
                     router.push("/admin");
                     router.refresh();
@@ -267,17 +272,6 @@ export default function AdminLoginClient() {
 
                 {/* Footer links */}
                 <div className="anim-f4 mt-2 flex flex-col gap-3 text-center">
-                  <p className="text-[10px] font-medium text-slate-500 leading-relaxed">
-                    Need to bootstrap an admin? Use{" "}
-                    <code className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-indigo-400">
-                      /api/admin/bootstrap
-                    </code>
-                  </p>
-                  <div className="flex items-center gap-4">
-                    <div className="h-px flex-1 bg-white/5" />
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-white/20">or</span>
-                    <div className="h-px flex-1 bg-white/5" />
-                  </div>
                   <Link
                     href="/login"
                     className="text-sm font-semibold text-indigo-400 no-underline transition hover:text-indigo-300"

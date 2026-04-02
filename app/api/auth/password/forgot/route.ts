@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic"; 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { emailSchema, phoneSchema } from "@/lib/validation";
@@ -28,8 +29,13 @@ function parseIdentifier(raw: string) {
 }
 
 export async function POST(request: Request) {
-  const json = await request.json().catch(() => null);
-  const parsed = bodySchema.safeParse(json);
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const parsed = bodySchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ ok: true });
 
   const raw = String(parsed.data.identifier ?? parsed.data.email ?? "");

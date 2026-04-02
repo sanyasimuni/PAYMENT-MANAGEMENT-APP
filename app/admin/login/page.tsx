@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import AdminLoginClient from "@/app/admin/login/AdminLoginClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Admin · Login"
 };

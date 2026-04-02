@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic"; 
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -20,7 +21,12 @@ export async function PATCH(request: Request) {
   const current = await getCurrentUser();
   if (!current) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await request.json().catch(() => null);
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message ?? "Invalid input.";

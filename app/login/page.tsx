@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import LoginClient from "@/app/login/LoginClient";
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Log In"

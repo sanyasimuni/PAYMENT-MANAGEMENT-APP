@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import CheckoutClient from "./CheckoutClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Secure Checkout | UNITRAPAY",
   description: "Complete your Business Pro subscription upgrade safely.",

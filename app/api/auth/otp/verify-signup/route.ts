@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic"; 
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -26,8 +27,13 @@ function parseIdentifier(raw: string) {
 }
 
 export async function POST(request: Request) {
-  const json = await request.json().catch(() => null);
-  const parsed = bodySchema.safeParse(json);
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const parsed = bodySchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid OTP." }, { status: 400 });
 
   const identifier = parseIdentifier(parsed.data.identifier);

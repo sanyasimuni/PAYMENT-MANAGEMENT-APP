@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic"; 
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
@@ -11,8 +12,13 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const json = await request.json().catch(() => null);
-  const parsed = bodySchema.safeParse(json);
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid email/password." }, { status: 400 });
   }

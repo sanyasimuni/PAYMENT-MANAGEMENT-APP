@@ -1,11 +1,18 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import path from 'path';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  datasources: {
+    db: {
+      url: `file:${path.resolve(process.cwd(), 'prisma/dev.db')}`
+    }
+  }
+});
 
 async function main() {
-  const email = 'admin@company.com';
-  const password = 'password123';
+  const email = 'sanyasimuni@goodscore.app';
+  const password = 'Sanyasi@123';
   const passwordHash = await bcrypt.hash(password, 10);
   
   const user = await prisma.user.upsert({

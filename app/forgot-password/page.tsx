@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -189,8 +190,9 @@ export default function ForgotPasswordPage() {
                   className="grid gap-5"
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    if (!e.currentTarget.reportValidity()) return;
-                    const formData = new FormData(e.currentTarget);
+                    const form = e.currentTarget;
+                    if (!form.reportValidity()) return;
+                    const formData = new FormData(form);
                     const identifier = String(formData.get("identifier") ?? "");
                     setIsBusy(true);
                     setMessage(null);
@@ -201,11 +203,16 @@ export default function ForgotPasswordPage() {
                         headers: { "content-type": "application/json" },
                         body: JSON.stringify({ identifier }),
                       });
-                      const json = await res.json().catch(() => ({}));
+                      let json;
+                      try {
+                        json = await res.json();
+                      } catch {
+                        json = {};
+                      }
                       if (json?.debugResetUrl) setDebugResetUrl(String(json.debugResetUrl));
                       setMessage("If the account exists, a reset link was sent.");
                       setSent(true);
-                      e.currentTarget.reset();
+                      form.reset();
                     } finally {
                       setIsBusy(false);
                     }

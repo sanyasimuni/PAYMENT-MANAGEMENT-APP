@@ -30,7 +30,9 @@ export async function createTransaction(params: {
       if (!sender) throw new Error("User not found");
       
       if (params.type === "SEND" || params.type === "BILL_PAY") {
+        console.log(`[Transaction] Checking balance for user ${params.userId}: Current=${sender.balance}, Required=${amount}`);
         if (sender.balance < amount) {
+          console.error(`[Transaction] Insufficient balance for user ${params.userId}: Current=${sender.balance}, Required=${amount}`);
           throw new Error("Insufficient balance");
         }
 
@@ -94,6 +96,27 @@ export async function createTransaction(params: {
   } catch (error: any) {
     console.error("Failed to create transaction:", error);
     return { success: false, error: error.message || "Database Synchronization Failed" };
+  }
+}
+
+export async function getUnifiedTransactions(userId: string) {
+  try {
+    const transactions = await prisma.transaction.findMany({
+      where: {
+        userId,
+        // We include all types for the unified ledger
+        type: {
+          in: ["SEND", "RECEIVE", "BILL_PAY", "TRANSFER"]
+        }
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return { success: true, transactions };
+  } catch (error) {
+    console.error("Failed to fetch unified transactions:", error);
+    return { success: false, error: "Database Synchronization Failed" };
   }
 }
 

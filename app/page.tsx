@@ -1,9 +1,11 @@
 import Link from "next/link";
+export const dynamic = "force-dynamic";
 import Reveal from "@/components/Reveal";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import ContactForm from "@/components/ContactForm";
 import RealtimeTrust from "@/components/RealtimeTrust";
+import ProductAIWidget from "@/components/ProductAIWidget";
 
 function CheckItem({ children }: { children: React.ReactNode }) {
   return (
@@ -489,7 +491,7 @@ export default function HomePage() {
                       Talk to a financial specialist for immediate assistance regarding your accounts.
                     </p>
                     <div className="mt-auto">
-                      <p className="text-blue-600 font-bold text-lg">+1 (800) 245-0900</p>
+                      <p className="text-blue-600 font-bold text-lg">+91 9178161049</p>
                       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">MON - FRI, 9AM - 6PM EST</p>
                     </div>
                   </div>
@@ -508,7 +510,7 @@ export default function HomePage() {
                       For less urgent matters, send us a detailed message and we'll reply within 24 hours.
                     </p>
                     <div className="mt-auto">
-                      <p className="text-blue-600 font-bold text-lg">support@unitrapay.com</p>
+                      <p className="text-blue-600 font-bold text-lg">sanyasimuni@goodscore.app</p>
                       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">AVAILABLE 24/7</p>
                     </div>
                   </div>
@@ -528,6 +530,7 @@ export default function HomePage() {
       </main>
 
       <SiteFooter />
+      <ProductAIWidget />
     </div>
   );
 }

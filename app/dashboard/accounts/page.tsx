@@ -1,5 +1,7 @@
 import AccountsRealtime from "./AccountsRealtime";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Accounts – Live"
 };

@@ -74,6 +74,14 @@ function IconChart() {
   );
 }
 
+function IconMessages() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "A";
@@ -92,7 +100,8 @@ export default function AdminFrame({ admin, children }: { admin: AdminSummary; c
       { href: "/admin/subscriptions", label: "Subscriptions", icon: <IconSubs /> },
       { href: "/admin/logs", label: "System Logs", icon: <IconLogs /> },
       { href: "/admin/integrations", label: "Integrations", icon: <IconPlug /> },
-      { href: "/admin/revenue", label: "Revenue Analytics", icon: <IconChart /> }
+      { href: "/admin/revenue", label: "Revenue Analytics", icon: <IconChart /> },
+      { href: "/admin/support", label: "Support Inbox", icon: <IconMessages /> }
     ],
     []
   );
@@ -172,7 +181,7 @@ export default function AdminFrame({ admin, children }: { admin: AdminSummary; c
                 </svg>
               </button>
 
-              <p className="text-lg font-semibold text-slate-900">Admin Panel</p>
+              <p className="text-lg font-semibold text-slate-900 hidden">Admin Panel</p>
 
               <div className="ml-auto flex items-center gap-2">
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-sm font-semibold text-amber-800">

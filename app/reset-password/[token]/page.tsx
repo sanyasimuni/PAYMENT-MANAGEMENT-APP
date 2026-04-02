@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -71,7 +72,12 @@ export default function ResetPasswordPage() {
                   headers: { "content-type": "application/json" },
                   body: JSON.stringify({ token, password: nextPassword })
                 });
-                const json = await res.json().catch(() => ({}));
+                let json;
+                try {
+                  json = await res.json();
+                } catch {
+                  json = {};
+                }
                 if (!res.ok) {
                   setError(json?.error ?? "Reset failed.");
                   return;

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import DashboardFrame from "@/components/dashboard/DashboardFrame";
 import { getCurrentUser } from "@/lib/auth";
+export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();

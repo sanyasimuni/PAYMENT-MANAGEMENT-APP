@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useNotifications } from "@/components/NotificationProvider";
+import { Send, Download, ReceiptText, ArrowRight } from "lucide-react";
+import { motion } from "framer-motion";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,6 +25,7 @@ type LiveStats = {
   pending: number;
   successRate: number;
   todayTxns: number;
+  revenueTrends?: number[];
 };
 
 type LiveAlert = {
@@ -439,27 +442,48 @@ function PremiumBanner({ justUpgraded, onDismiss }: { justUpgraded: boolean; onD
 
 function QuickActions({ onSend, onReceive }: { onSend: () => void, onReceive: () => void }) {
   const actions = [
-    { label: "Send Money", icon: "💸", color: "from-blue-500 to-indigo-600", onClick: onSend },
-    { label: "Receive", icon: "📥", color: "from-emerald-500 to-teal-600", onClick: onReceive },
-    { label: "Pay Bills", icon: "🧾", color: "from-amber-500 to-orange-600", onClick: () => {} },
-    { label: "Request", icon: "👋", color: "from-violet-500 to-purple-600", onClick: () => {} },
+    { label: "Send Money", icon: Send, color: "bg-indigo-600", shadow: "shadow-indigo-600/20", onClick: onSend },
+    { label: "Receive", icon: Download, color: "bg-emerald-600", shadow: "shadow-emerald-600/20", onClick: onReceive },
+    { label: "Pay Bills", icon: ReceiptText, color: "bg-amber-500", shadow: "shadow-amber-500/20", onClick: () => {} },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      {actions.map(a => (
-        <button key={a.label} onClick={a.onClick}
-          className="group relative overflow-hidden rounded-3xl bg-white p-5 border border-slate-100 shadow-sm transition-all hover:shadow-xl hover:-translate-y-1 active:scale-95">
-          <div className={`absolute -right-4 -top-4 h-16 w-16 rounded-full bg-gradient-to-br ${a.color} opacity-10 transition-transform group-hover:scale-110`} />
-          <div className={`mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${a.color} text-2xl shadow-lg transition-transform group-hover:scale-110 group-hover:rotate-6`}>
-            {a.icon}
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      {actions.map((a, i) => (
+        <motion.button 
+          key={a.label} 
+          whileHover={{ scale: 1.02, y: -5 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={a.onClick}
+          className="group relative overflow-hidden rounded-[2.5rem] bg-white p-8 border border-slate-50 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all hover:shadow-2xl text-left">
+          
+          <div className={`absolute -right-8 -top-8 h-32 w-32 rounded-full ${a.color} opacity-[0.03] transition-transform group-hover:scale-110`} />
+          
+          <div className="flex items-center justify-between mb-8 relative z-10">
+            <div className={`h-16 w-16 rounded-2xl flex items-center justify-center text-white shadow-xl ${a.color} ${a.shadow} transition-transform group-hover:rotate-6 group-hover:scale-110`}>
+              <a.icon size={28} />
+            </div>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-100/50">
+               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+               <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">Rapid Node</span>
+            </div>
           </div>
-          <p className="text-sm font-black text-slate-800 uppercase tracking-tight text-left">{a.label}</p>
-          <div className="mt-1 flex items-center gap-1">
-             <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Rapid Transfer</span>
-             <span className="h-1 w-1 rounded-full bg-slate-300" />
+
+          <div className="relative z-10">
+            <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-1">{a.label}</h3>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+              Process secure transaction <ArrowRight size={10} className="group-hover:translate-x-1 transition-transform" />
+            </p>
           </div>
-        </button>
+
+          {/* Sweep Highlight */}
+          <motion.div 
+            initial={{ x: "-100%" }}
+            whileHover={{ x: "200%" }}
+            transition={{ duration: 0.8, ease: "linear" }}
+            className="absolute inset-y-0 w-full bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-12 pointer-events-none"
+          />
+        </motion.button>
       ))}
     </div>
   );
@@ -775,7 +799,7 @@ export default function RealtimeDashboard({ plan = "FREE", justUpgraded = false 
       <div className="glass rounded-[2.5rem] p-8 shadow-2xl border-none">
         <div className="flex items-center justify-between mb-8">
            <h3 className="font-black text-slate-800 uppercase text-sm tracking-[0.2em]">Global Channel Allocation</h3>
-           <button className="text-[10px] font-black text-blue-600 uppercase tracking-widest hover:underline transition-all">View Full Analytics</button>
+           <Link href="/dashboard/reports" className="text-[10px] font-black text-blue-600 uppercase tracking-widest hover:underline transition-all">View Full Analytics</Link>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {[

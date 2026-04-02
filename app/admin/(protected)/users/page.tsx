@@ -1,13 +1,29 @@
+import { prisma } from "@/lib/db";
+import UserManagementClient from "./UserManagementClient";
+
 export const metadata = {
-  title: "Admin · Users"
+  title: "Admin · Users",
 };
 
-export default function AdminUsersPage() {
+export default async function AdminUsersPage() {
+  const users = await prisma.user.findMany({
+    include: {
+      sessions: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const totalUsers = users.length;
+  const activeSubscriptions = users.filter((u) => u.plan !== "FREE").length;
+
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-semibold text-slate-900">User Management</h1>
-      <p className="mt-2 text-slate-600">Advanced user management actions (search, ban, role changes) coming soon.</p>
-    </div>
+    <UserManagementClient
+      initialUsers={users}
+      initialTotal={totalUsers}
+      initialActiveSubs={activeSubscriptions}
+    />
   );
 }
-

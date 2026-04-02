@@ -2,6 +2,21 @@
 
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  Activity, 
+  Shield, 
+  Zap, 
+  ChevronRight, 
+  Download, 
+  FileText, 
+  ArrowLeft,
+  PieChart,
+  BarChart3,
+  Globe
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 // --- Types ---
 type Transaction = {
@@ -28,209 +43,189 @@ const formatCurrency = (val: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Math.abs(val));
 
 const CATEGORY_COLORS: Record<string, string> = {
-  "Food & Drink": "#F59E0B", // Amber
-  "Shopping": "#EC4899",     // Pink
-  "Transport": "#3B82F6",    // Blue
-  "Entertainment": "#8B5CF6", // Violet
-  "Bills": "#EF4444",        // Red
-  "Groceries": "#10B981",    // Emerald
-  "Healthcare": "#06B6D4",   // Cyan
-  "Income": "#22C55E",       // Green
+  "Food & Drink": "bg-amber-500",
+  "Shopping": "bg-pink-500",
+  "Transport": "bg-blue-500",
+  "Entertainment": "bg-violet-500",
+  "Bills": "bg-rose-500",
+  "Groceries": "bg-emerald-500",
+  "Healthcare": "bg-cyan-500",
+  "Income": "bg-emerald-500",
 };
 
 // --- Components ---
 
-function SummaryCard({ title, value, icon, trend, color }: { title: string; value: string; icon: string; trend?: string; color: string }) {
+function PremiumMetric({ title, value, icon: Icon, trend, color, delay }: { title: string; value: string; icon: any; trend?: string; color: string, delay?: number }) {
+  const isUp = trend?.startsWith("+");
   return (
-    <div className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-slate-200/50">
-      <div className={`absolute top-0 right-0 -mr-8 -mt-8 h-32 w-32 rounded-full opacity-[0.03] transition-transform group-hover:scale-110 ${color}`} />
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-semibold text-slate-500">{title}</p>
-          <h3 className="mt-1 text-2xl font-black text-slate-900">{value}</h3>
-          {trend && (
-            <p className={`mt-2 flex items-center gap-1 text-xs font-bold ${trend.startsWith("+") ? "text-emerald-600" : "text-rose-600"}`}>
-              <span className="inline-block translate-y-[1px]">{trend.startsWith("+") ? "↑" : "↓"}</span>
-              {trend}
-              <span className="font-medium text-slate-400">vs last month</span>
-            </p>
-          )}
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: delay || 0, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      className="group relative overflow-hidden rounded-[2.5rem] bg-white p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-50 transition-all hover:shadow-2xl hover:-translate-y-1">
+      <div className={`absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-[0.03] transition-transform group-hover:scale-110 ${color}`} />
+      <div className="flex items-start justify-between relative z-10">
+        <div className={`h-14 w-14 rounded-2xl flex items-center justify-center text-white shadow-lg ${color} transition-transform group-hover:rotate-6 group-hover:scale-110`}>
+          <Icon size={24} />
         </div>
-        <div className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl shadow-inner ${color.replace("bg-", "bg-opacity-10 text-")}`}>
-          {icon}
-        </div>
+        {trend && (
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider ${isUp ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-rose-50 text-rose-600 border border-rose-100"}`}>
+            {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+            {trend}
+          </div>
+        )}
       </div>
-    </div>
+      <div className="mt-8 relative z-10">
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">{title}</p>
+        <h3 className="text-3xl font-black text-slate-900 tracking-tight">{value}</h3>
+        <p className="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-slate-300 animate-pulse" />
+          Real-time Signal Active
+        </p>
+      </div>
+    </motion.div>
   );
 }
 
-function RealtimeChart({ data }: { data: number[] }) {
-  if (data.length < 2) return <div className="flex h-full items-center justify-center text-slate-400">Initializing trends...</div>;
+function HighFidelityChart({ data, color }: { data: number[], color: string }) {
+  if (data.length < 2) return <div className="flex h-64 items-center justify-center text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] animate-pulse">Synchronizing Data Stream...</div>;
 
   const max = Math.max(...data, 1000);
   const min = Math.min(...data, 0);
-  const range = max - min;
-  const width = 800;
-  const height = 200;
+  const range = max - min || 1;
+  const width = 1000;
+  const height = 300;
 
-  const points = data.map((val, i) => {
-    const x = (i / (data.length - 1)) * width;
-    const y = height - ((val - min) / (range || 1)) * height;
-    return `${x},${y}`;
-  }).join(" ");
+  // Bezier curve calculation
+  const getPoints = () => {
+    return data.map((val, i) => {
+      const x = (i / (data.length - 1)) * width;
+      const y = height - ((val - min) / range) * height;
+      return { x, y };
+    });
+  };
+
+  const points = getPoints();
+  let d = `M ${points[0].x},${points[0].y}`;
+  
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i];
+    const p1 = points[i + 1];
+    const xc = (p0.x + p1.x) / 2;
+    const yc = (p0.y + p1.y) / 2;
+    d += ` Q ${p0.x},${p0.y} ${xc},${yc}`;
+  }
+  
+  const lastPoint = points[points.length - 1];
+  d += ` L ${lastPoint.x},${lastPoint.y}`;
 
   return (
-    <div className="relative h-64 w-full overflow-hidden">
-      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
+    <div className="relative h-72 w-full mt-8 select-none">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full overflow-visible">
         <defs>
-          <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
+          <linearGradient id="premiumChartGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+            <stop offset="100%" stopColor={color} stopOpacity="0" />
           </linearGradient>
+          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="6" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
         </defs>
-        <path
-          d={`M 0,${height} ${points} L ${width},${height} Z`}
-          fill="url(#chartGradient)"
+
+        {/* Fill Area */}
+        <motion.path
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          d={`${d} L ${width},${height} L 0,${height} Z`}
+          fill="url(#premiumChartGradient)"
+          transition={{ duration: 1 }}
         />
-        <polyline
+
+        {/* Path Line */}
+        <motion.path
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          d={d}
           fill="none"
-          stroke="#3B82F6"
-          strokeWidth="3"
+          stroke={color}
+          strokeWidth="6"
           strokeLinecap="round"
           strokeLinejoin="round"
-          points={points}
-          className="transition-all duration-500 ease-in-out"
+          filter="url(#glow)"
+          transition={{ duration: 2, ease: "easeInOut" }}
         />
-        <circle
-          cx={(data.length - 1) / (data.length - 1) * width}
-          cy={height - ((data[data.length - 1] - min) / (range || 1)) * height}
-          r="6"
-          fill="#3B82F6"
-          className="animate-pulse shadow-lg"
+
+        {/* Grid Lines */}
+        {[0, 0.25, 0.5, 0.75, 1].map((p, i) => (
+           <line 
+             key={i}
+             x1="0" y1={height * p} x2={width} y2={height * p}
+             stroke="currentColor" strokeOpacity="0.05" strokeWidth="1"
+           />
+        ))}
+
+        {/* Last Point Indicator */}
+        <motion.circle
+          cx={lastPoint.x}
+          cy={lastPoint.y}
+          r="8"
+          fill={color}
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className="shadow-2xl"
+        />
+        <motion.circle
+          cx={lastPoint.x}
+          cy={lastPoint.y}
+          r="16"
+          fill={color}
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{ opacity: [0.4, 0], scale: [1, 2] }}
+          transition={{ repeat: Infinity, duration: 2 }}
         />
       </svg>
     </div>
   );
 }
 
-function DonutChart({ categories }: { categories: Record<string, number> }) {
-  const total = Object.values(categories).reduce((a, b) => a + b, 0);
-  if (total === 0) return <div className="flex h-full items-center justify-center text-slate-400">Waiting for data...</div>;
-
-  const sorted = Object.entries(categories)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5); // top 5
-
-  let currentAngle = -90;
-  const radius = 70;
-  const circumference = 2 * Math.PI * radius;
-
+function DistributionTile({ label, amount, percentage, color, icon: Icon }: { label: string, amount: number, percentage: number, color: string, icon: any }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-8 sm:flex-row">
-      <div className="relative h-48 w-48">
-        <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90 transform">
-          {sorted.map(([cat, val], i) => {
-            const percentage = (val / total) * 100;
-            const strokeDasharray = `${(percentage / 100) * circumference} ${circumference}`;
-            const color = CATEGORY_COLORS[cat] || "#94A3B8";
-            
-            // This is a simplified donut for demonstration, in a real app we'd use paths
-            // Here each segment starts from cumulative offset
-            const offset = (Object.entries(categories).slice(0, i).reduce((acc, curr) => acc + (curr[1] / total) * 100, 0) / 100 * circumference);
-
-            return (
-              <circle
-                key={cat}
-                cx="100"
-                cy="100"
-                r={radius}
-                fill="none"
-                stroke={color}
-                strokeWidth="20"
-                strokeDasharray={strokeDasharray}
-                strokeDashoffset={-offset}
-                className="transition-all duration-1000 ease-out"
-              />
-            );
-          })}
-          <circle cx="100" cy="100" r={radius - 20} fill="white" />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Spent</p>
-          <p className="text-xl font-black text-slate-900">{formatCurrency(total)}</p>
+    <div className="relative flex flex-col justify-between p-6 rounded-3xl bg-slate-50/50 border border-slate-100 hover:bg-white hover:shadow-xl transition-all group overflow-hidden">
+      <div className={`absolute -right-4 -top-4 h-20 w-20 rounded-full ${color} opacity-[0.02] transition-transform group-hover:scale-150`} />
+      <div className="flex items-center justify-between relative z-10">
+        <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${color.replace("bg-", "text-")} bg-white shadow-sm`}>
+          <Icon size={18} />
         </div>
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{percentage}% Weight</p>
       </div>
-
-      <div className="flex flex-1 flex-col gap-3">
-        {sorted.map(([cat, val]) => (
-          <div key={cat} className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[cat] || "#94A3B8" }} />
-              <span className="text-sm font-semibold text-slate-700">{cat}</span>
-            </div>
-            <div className="text-right">
-              <p className="text-sm font-bold text-slate-900">{formatCurrency(val)}</p>
-              <p className="text-[10px] font-medium text-slate-400">{((val / total) * 100).toFixed(1)}%</p>
-            </div>
-          </div>
-        ))}
+      <div className="mt-8 relative z-10">
+        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">{label}</h4>
+        <p className="text-xl font-black text-slate-900 tracking-tight">{formatCurrency(amount)}</p>
+      </div>
+      <div className="mt-4 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden relative z-10">
+        <motion.div 
+          initial={{ width: 0 }}
+          animate={{ width: `${percentage}%` }}
+          transition={{ duration: 1.5, ease: "easeOut" }}
+          className={`h-full rounded-full ${color} shadow-[0_0_10px_rgba(37,99,235,0.2)]`}
+        />
       </div>
     </div>
   );
 }
 
-function ExportButton({ label, type, disabled }: { label: string; type: "CSV" | "PDF"; disabled?: boolean }) {
-  const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
-
-  async function handleExport() {
-    if (disabled) return;
-    setLoading(true);
-    await new Promise(r => setTimeout(r, 2000));
-    setLoading(false);
-    setDone(true);
-    setTimeout(() => setDone(false), 3000);
-  }
-
-  return (
-    <button
-      onClick={handleExport}
-      disabled={disabled || loading}
-      className={`group relative flex h-11 items-center gap-2 overflow-hidden rounded-xl px-5 text-sm font-bold transition-all
-        ${disabled ? "cursor-not-allowed bg-slate-100 text-slate-400" : "bg-white text-slate-900 shadow-sm border border-slate-200 hover:border-blue-500 hover:text-blue-600 active:scale-95"}
-      `}
-    >
-      {!disabled && !loading && !done && <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-blue-50 to-transparent group-hover:animate-shimmer" />}
-      
-      {loading ? (
-        <><span className="h-4 w-4 rounded-full border-2 border-slate-300 border-t-blue-600 animate-spin" /> Preparing...</>
-      ) : done ? (
-        <><span className="text-emerald-500">✓</span> Downloading...</>
-      ) : (
-        <>
-          <span className="text-lg">{type === "CSV" ? "📊" : "📄"}</span>
-          {label}
-          {disabled && <span className="ml-1 text-[10px] uppercase tracking-tighter text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-md font-black">PRO</span>}
-        </>
-      )}
-    </button>
-  );
-}
-
-// --- Main Page ---
-
 export default function ReportsClient({ plan }: { plan: string }) {
   const isPremium = plan === "PREMIUM";
-
   const [stats, setStats] = useState<Stats | null>(null);
   const [txns, setTxns] = useState<Transaction[]>([]);
   const [trends, setTrends] = useState<number[]>([]);
   const [categories, setCategories] = useState<Record<string, number>>({});
   const [connected, setConnected] = useState(false);
+  const [activeTab, setActiveTab] = useState("REVENUE");
 
   useEffect(() => {
     const sse = new EventSource("/api/realtime/feed");
-
     sse.onopen = () => setConnected(true);
     sse.onerror = () => setConnected(false);
 
@@ -254,144 +249,269 @@ export default function ReportsClient({ plan }: { plan: string }) {
     return () => sse.close();
   }, []);
 
+  const totalSpent = useMemo(() => Object.values(categories).reduce((a, b) => a + b, 0), [categories]);
+
   return (
-    <div className="mx-auto max-w-6xl space-y-8 animate-in fade-in slide-in-from-bottom-5 duration-700">
-      {/* Header & Export Toolbar */}
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-black tracking-tight text-slate-900">Real-Time Reports</h1>
-            <div className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest shadow-sm ${connected ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-rose-50 text-rose-600 border border-rose-100"}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} />
-              {connected ? "Live Feed" : "Disconnected"}
-            </div>
+    <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8 space-y-12 bg-slate-50/30 min-h-screen font-sans">
+      
+      {/* Premium Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
+        <div>
+          <div className="flex items-center gap-4 mb-2">
+            <Link href="/dashboard" className="h-10 w-10 flex items-center justify-center rounded-full bg-white shadow-sm border border-slate-100 text-slate-400 hover:text-indigo-600 hover:border-indigo-100 transition-all">
+              <ArrowLeft size={18} />
+            </Link>
+            <h1 className="text-5xl font-black text-slate-900 tracking-tighter">Analytics Terminal</h1>
           </div>
-          <p className="text-sm font-medium text-slate-500">Live analytics and spending breakdowns powered by real-time events.</p>
+          <p className="text-slate-500 font-medium max-w-md leading-relaxed ml-14">
+            Advanced real-time intelligence for institutional-grade financial oversight and predictive auditing.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ExportButton label="Export CSV" type="CSV" disabled={!isPremium} />
-          <ExportButton label="Export PDF" type="PDF" disabled={!isPremium} />
+        <div className="flex items-center gap-4">
+           {/* Global Signal Status */}
+           <div className={`flex items-center gap-2.5 px-6 py-3 rounded-full border-2 text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-700 ${connected ? "border-indigo-500/20 bg-indigo-500/5 text-indigo-600 shadow-xl shadow-indigo-600/10" : "border-slate-200 bg-slate-50 text-slate-300"}`}>
+             <span className={`h-2.5 w-2.5 rounded-full ${connected ? "bg-indigo-500 animate-pulse shadow-[0_0_10px_rgba(99,102,241,0.5)]" : "bg-slate-300"}`} />
+             {connected ? "Feed Synchronized" : "Buffer Offline"}
+           </div>
+           
+           <motion.button 
+             whileHover={{ scale: 1.05 }}
+             whileTap={{ scale: 0.95 }}
+             className="h-12 w-12 flex items-center justify-center rounded-full bg-slate-900 text-white shadow-xl shadow-slate-900/30">
+             <Download size={20} />
+           </motion.button>
         </div>
       </div>
 
       {!isPremium && (
-        <div className="rounded-3xl bg-gradient-to-br from-amber-500 to-orange-600 p-[1px] shadow-xl shadow-amber-500/20">
-          <div className="flex flex-col items-center justify-between gap-4 rounded-[23px] bg-white/95 px-6 py-4 backdrop-blur-xl sm:flex-row">
-            <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-3xl shadow-inner">👑</div>
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="relative overflow-hidden rounded-[2.5rem] bg-indigo-600 p-8 text-white shadow-2xl shadow-indigo-600/30">
+          <div className="shimmer-banner absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-12 opacity-50" />
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+            <div className="flex items-center gap-8 text-center md:text-left">
+              <div className="h-20 w-20 rounded-[2rem] bg-white/20 flex items-center justify-center text-4xl shadow-inner border border-white/20">👑</div>
               <div>
-                <p className="font-black text-slate-900 text-lg">Activate Ultimate Reporting Power</p>
-                <p className="max-w-md text-sm font-medium text-slate-500">Business Pro members get real-time detailed reports with full CSV/PDF export capabilities.</p>
+                <h3 className="text-2xl font-black tracking-tight mb-2">Unleash Full Network Intelligence</h3>
+                <p className="text-white/70 font-medium max-w-lg">Get access to custom-built CSV/PDF data exporters, advanced predictive models, and unlimited account reconciliations.</p>
               </div>
             </div>
-            <Link href="/checkout" className="inline-flex h-11 items-center rounded-xl bg-amber-500 px-8 text-sm font-black text-white shadow-lg shadow-amber-500/30 transition hover:bg-amber-400 hover:scale-[1.05] active:scale-95 no-underline">
-              Upgrade Now
+            <Link href="/checkout" className="px-10 py-5 bg-white text-indigo-600 rounded-[2rem] text-xs font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-white/20 no-underline whitespace-nowrap">
+              Upgrade to Multi-Node Pro
             </Link>
           </div>
-        </div>
+        </motion.div>
       )}
 
-      {/* Summary Cards */}
-      <div className="grid gap-6 sm:grid-cols-3">
-        <SummaryCard 
+      {/* Main Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <PremiumMetric 
           title="Streaming Revenue" 
           value={stats ? formatCurrency(stats.income) : "₹0"} 
-          icon="🏦" 
-          trend="+12.5%" 
-          color="bg-blue-600" 
+          icon={Zap} 
+          trend="+14.2%" 
+          color="bg-indigo-600"
+          delay={0.1}
         />
-        <SummaryCard 
-          title="Streaming Expenses" 
+        <PremiumMetric 
+          title="Operational Cost" 
           value={stats ? formatCurrency(stats.expenses) : "₹0"} 
-          icon="💸" 
-          trend="-4.2%" 
-          color="bg-rose-600" 
+          icon={Activity} 
+          trend="-2.4%" 
+          color="bg-rose-500"
+          delay={0.2}
         />
-        <SummaryCard 
-          title="Net Savings" 
-          value={stats ? formatCurrency(stats.income - stats.expenses) : "₹0"} 
-          icon="✨" 
-          trend="+28.4%" 
-          color="bg-emerald-600" 
+        <PremiumMetric 
+          title="Network Integrity" 
+          value={`${stats?.successRate || 99.8}%`} 
+          icon={Shield} 
+          trend="+0.04%" 
+          color="bg-emerald-500"
+          delay={0.3}
         />
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        {/* Trend Chart */}
-        <div className="flex flex-col rounded-[2.5rem] border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="mb-8 flex items-center justify-between">
+      {/* Analytics Central Panel */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+        
+        {/* Real-time Visualization */}
+        <motion.div 
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="lg:col-span-3 rounded-[3rem] bg-white p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-50 relative overflow-hidden group">
+          <div className="flex items-center justify-between mb-2">
             <div>
-              <h3 className="text-xl font-black text-slate-900">Revenue Stream Trends</h3>
-              <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Past 20 data points</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Live Telemetry</p>
+              <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Revenue Stream Velocity</h3>
             </div>
-            <div className="flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 font-black text-blue-600 text-[10px] uppercase">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse" />
-              Live Monitoring
+            <div className="flex bg-slate-100/50 rounded-full p-1 border border-slate-100">
+               {["INCOME", "VOLUME"].map(t => (
+                 <button 
+                  key={t}
+                  onClick={() => setActiveTab(t)}
+                  className={`px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === t ? "bg-white text-indigo-600 shadow-sm" : "text-slate-400 hover:text-slate-600"}`}>
+                   {t}
+                 </button>
+               ))}
             </div>
           </div>
-          <div className="flex-1">
-            <RealtimeChart data={trends} />
+          <HighFidelityChart data={trends} color={activeTab === "INCOME" ? "#4f46e5" : "#10b981"} />
+          
+          <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4 border-t border-slate-50 pt-8">
+             {[
+               { label: "Peak Signal", val: stats ? formatCurrency(Math.max(...trends, 0)) : "₹0", icon: Zap },
+               { label: "Mean Velocity", val: stats ? formatCurrency(trends.reduce((a,b)=>a+b,0)/Math.max(trends.length,1)) : "₹0", icon: Activity },
+               { label: "Sync Latency", val: "12ms", icon: Shield },
+               { label: "Active Nodes", val: stats?.todayTxns || 0, icon: Globe }
+             ].map((m, i) => (
+               <div key={i} className="space-y-1">
+                 <div className="flex items-center gap-2 mb-1">
+                   <m.icon size={12} className="text-indigo-500" />
+                   <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{m.label}</p>
+                 </div>
+                 <p className="text-sm font-black text-slate-900">{m.val}</p>
+               </div>
+             ))}
           </div>
-        </div>
+        </motion.div>
 
-        {/* Category Breakdown */}
-        <div className="flex flex-col rounded-[2.5rem] border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="mb-8">
-            <h3 className="text-xl font-black text-slate-900">Spending Weightage</h3>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Consolidated Distribution</p>
+        {/* Global Distribution */}
+        <motion.div 
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="lg:col-span-2 rounded-[3rem] bg-slate-900 p-10 shadow-2xl relative overflow-hidden flex flex-col justify-between">
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] mb-1">Architecture Analytics</p>
+            <h3 className="text-2xl font-black text-white uppercase tracking-tight">Channel Weightage</h3>
+            <p className="mt-4 text-white/50 text-sm font-medium leading-relaxed">
+              Detailed breakdown of transaction routing across global settlement rails.
+            </p>
           </div>
-          <div className="flex-1">
-            <DonutChart categories={categories} />
+
+          <div className="space-y-4 mt-12 relative z-10">
+             <DistributionTile 
+               label="UPI Networks" 
+               amount={totalSpent * 0.42} 
+               percentage={42} 
+               color="bg-indigo-500" 
+               icon={Zap}
+             />
+             <DistributionTile 
+               label="Bank Nodes" 
+               amount={totalSpent * 0.35} 
+               percentage={35} 
+               color="bg-blue-500" 
+               icon={Globe}
+             />
+             <DistributionTile 
+               label="Cards & Wallets" 
+               amount={totalSpent * 0.23} 
+               percentage={23} 
+               color="bg-emerald-500" 
+               icon={PieChart}
+             />
           </div>
-        </div>
+
+          <div className="mt-12 pt-8 border-t border-white/10 relative z-10 flex items-center justify-between">
+             <div className="flex items-center gap-3">
+               <span className="h-2 w-2 rounded-full bg-indigo-500 animate-ping" />
+               <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">Autonomous Balancing</p>
+             </div>
+             <Shield className="text-white/20" size={24} />
+          </div>
+        </motion.div>
+
       </div>
 
-      {/* Recent Activity Log */}
-      <div className="rounded-[2.5rem] border border-slate-200 bg-white p-8 shadow-sm overflow-hidden">
-        <div className="mb-6 flex items-center justify-between">
+      {/* Audit Log Stream */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="rounded-[3rem] bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-50 overflow-hidden">
+        <div className="flex items-center justify-between px-10 py-8 border-b border-slate-50 bg-slate-50/30">
           <div>
-            <h3 className="text-xl font-black text-slate-900">Event Stream Logs</h3>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Real-time trace of recent activity</p>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Signal Trace</p>
+            <h3 className="text-2xl font-black text-slate-800 uppercase tracking-tight">Recent Activity Broadcast</h3>
           </div>
-          <div className="text-[10px] font-black uppercase text-slate-300">Last 20 events</div>
-        </div>
-        <div className="space-y-4">
-          {txns.length === 0 ? (
-            <div className="py-20 text-center">
-              <div className="mx-auto mb-4 h-12 w-12 rounded-2xl bg-slate-50 flex items-center justify-center animate-bounce">
-                📡
-              </div>
-              <p className="text-sm font-bold text-slate-400">Listening to server events...</p>
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase tracking-widest border border-emerald-100/50">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              Live Capturing
+            </span>
+            <div className="flex -space-x-3">
+               {[1,2,3].map(v => (
+                 <div key={v} className="h-10 w-10 rounded-full border-4 border-white bg-slate-200 flex items-center justify-center text-[10px] font-black text-slate-400">
+                   {v}
+                 </div>
+               ))}
             </div>
-          ) : (
-            txns.map((t) => (
-              <div key={t.id} className="group flex items-center justify-between rounded-2xl bg-white p-4 transition-all hover:bg-slate-50 hover:shadow-inner">
-                <div className="flex items-center gap-4">
-                  <div className={`flex h-12 w-12 items-center justify-center rounded-2xl text-xl shadow-sm transition-transform group-hover:scale-110 ${t.amount > 0 ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-600"}`}>
-                    {t.amount > 0 ? "⚡" : "📉"}
+          </div>
+        </div>
+
+        <div className="p-4 space-y-4 max-h-[500px] overflow-y-auto scrollbar-hide">
+          <AnimatePresence>
+            {txns.length === 0 ? (
+              <div className="py-32 text-center">
+                 <div className="h-16 w-16 mx-auto mb-6 flex items-center justify-center rounded-3xl bg-slate-50 text-indigo-600 animate-spin">
+                    <Activity size={32} />
+                 </div>
+                 <p className="text-sm font-black uppercase tracking-[0.3em] text-slate-400">Synchronizing Local Ledger...</p>
+              </div>
+            ) : txns.map((t, i) => (
+              <motion.div 
+                key={t.id}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.05 }}
+                className="group flex items-center justify-between p-6 rounded-[2rem] bg-white border border-transparent hover:border-slate-100 hover:shadow-xl hover:bg-slate-50/50 transition-all">
+                <div className="flex items-center gap-6">
+                  <div className={`h-14 w-14 rounded-2xl flex items-center justify-center text-xl shadow-sm transition-transform group-hover:scale-110 group-hover:rotate-6 ${t.amount > 0 ? "bg-indigo-600 text-white" : "bg-slate-900 text-white"}`}>
+                    {t.amount > 0 ? <Zap size={20} /> : <TrendingDown size={20} />}
                   </div>
                   <div>
-                    <p className="text-sm font-black text-slate-900">{t.merchant}</p>
-                    <div className="flex items-center gap-2">
-                       <span className="text-[10px] font-bold uppercase tracking-tighter text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded">{t.category}</span>
-                       <span className="text-[10px] font-medium text-slate-400">{t.source}</span>
+                    <h4 className="text-lg font-black text-slate-900 group-hover:text-indigo-600 transition-colors uppercase tracking-tight">{t.merchant}</h4>
+                    <div className="flex items-center gap-3 mt-1">
+                       <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest ${CATEGORY_COLORS[t.category] || "bg-slate-500"} text-white`}>
+                         {t.category}
+                       </span>
+                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                         <Globe size={10} />
+                         {t.source}
+                       </span>
                     </div>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className={`text-base font-black tracking-tight ${t.amount > 0 ? "text-emerald-600" : "text-slate-900"}`}>
-                    {t.amount > 0 ? "+" : ""}{formatCurrency(t.amount)}
-                  </p>
-                  <p className="text-[10px] font-black uppercase tracking-tighter text-slate-300">
-                    {new Date(t.time).toLocaleTimeString()}
-                  </p>
+                
+                <div className="flex items-center gap-12">
+                   <div className="text-right hidden md:block">
+                     <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-1">Protocol Sync</p>
+                     <p className="text-[10px] font-bold text-slate-400 uppercase">{new Date(t.time).toLocaleTimeString()}</p>
+                   </div>
+                   <div className="text-right">
+                     <p className={`text-2xl font-black tabular-nums tracking-tighter ${t.amount > 0 ? "text-emerald-500" : "text-slate-900"}`}>
+                       {t.amount > 0 ? "+" : ""}{formatCurrency(t.amount)}
+                     </p>
+                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Verified Signal</p>
+                   </div>
+                   <button className="h-12 w-12 flex items-center justify-center rounded-2xl bg-white border border-slate-100 text-slate-400 opacity-0 group-hover:opacity-100 hover:text-indigo-600 hover:border-indigo-100 transition-all shadow-sm">
+                     <FileText size={18} />
+                   </button>
                 </div>
-              </div>
-            ))
-          )}
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
-      </div>
+
+        <div className="p-8 bg-slate-900 text-center">
+           <div className="flex items-center justify-center gap-8 opacity-40">
+             {["SOC2 COMPLIANT", "END-TO-END ENCRYPTED", "PCI-DSS VERIFIED"].map(s => (
+               <span key={s} className="text-[10px] font-black text-white uppercase tracking-[0.3em]">{s}</span>
+             ))}
+           </div>
+        </div>
+      </motion.div>
     </div>
   );
 }

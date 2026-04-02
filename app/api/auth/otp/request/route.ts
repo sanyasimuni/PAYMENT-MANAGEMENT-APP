@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic"; 
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -35,7 +36,12 @@ function parseIdentifier(raw: string) {
 }
 
 export async function POST(request: Request) {
-  const json = await request.json().catch(() => null);
+  let json;
+  try {
+    json = await request.json();
+  } catch {
+    json = null;
+  }
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) return NextResponse.json({ error: "Invalid input." }, { status: 400 });
 

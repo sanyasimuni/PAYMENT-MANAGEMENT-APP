@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -161,16 +162,17 @@ export default function SignupPage() {
 
   useEffect(() => {
     let mounted = true;
-    fetch("/api/billing/config")
-      .then((r) => r.json())
-      .then((json) => {
+    (async () => {
+      try {
+        const r = await fetch("/api/billing/config");
+        const json = await r.json();
         if (!mounted) return;
         setConfig({ stripeEnabled: Boolean(json?.stripeEnabled), devMode: Boolean(json?.devMode) });
-      })
-      .catch(() => {
+      } catch {
         if (!mounted) return;
         setConfig({ stripeEnabled: false, devMode: false });
-      });
+      }
+    })();
     return () => { mounted = false; };
   }, []);
 
@@ -195,7 +197,12 @@ export default function SignupPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name, age, email, phone, password, confirmPassword, otpProof }),
       });
-      const json = await res.json().catch(() => ({}));
+      let json;
+      try {
+        json = await res.json();
+      } catch {
+        json = {};
+      }
       if (!res.ok) { setError(json?.error ?? "Signup failed."); return; }
 
       if (selectedPlan === "FREE") {
@@ -206,7 +213,12 @@ export default function SignupPage() {
 
       if (config?.stripeEnabled) {
         const checkout = await fetch("/api/billing/checkout", { method: "POST" });
-        const checkoutJson = await checkout.json().catch(() => ({}));
+        let checkoutJson;
+        try {
+          checkoutJson = await checkout.json();
+        } catch {
+          checkoutJson = {};
+        }
         if (!checkout.ok || !checkoutJson?.url) {
           setError(checkoutJson?.error ?? "Could not start checkout.");
           router.push("/choose-plan");
@@ -249,7 +261,12 @@ export default function SignupPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ identifier: fullPhone, purpose: "signup" }),
       });
-      const json = await res.json().catch(() => ({}));
+      let json;
+      try {
+        json = await res.json();
+      } catch {
+        json = {};
+      }
       if (!res.ok) { setOtpMessage(String(json?.error ?? "Could not send OTP.")); return; }
       if (json?.debugOtp) {
         setDebugOtp(String(json.debugOtp));
@@ -272,7 +289,12 @@ export default function SignupPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ identifier: fullPhone, otp }),
       });
-      const json = await res.json().catch(() => ({}));
+      let json;
+      try {
+        json = await res.json();
+      } catch {
+        json = {};
+      }
       if (!res.ok) { setOtpMessage(String(json?.error ?? "OTP verification failed.")); return; }
       setOtpProof(String(json?.proof ?? ""));
       setOtpMessage("Phone verified.");

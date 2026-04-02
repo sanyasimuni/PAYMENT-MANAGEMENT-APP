@@ -251,6 +251,182 @@ export default function ReportsClient({ plan }: { plan: string }) {
 
   const totalSpent = useMemo(() => Object.values(categories).reduce((a, b) => a + b, 0), [categories]);
 
+  const handleDownloadReport = (t: Transaction) => {
+    const isCredit = t.amount > 0;
+    const sign = isCredit ? "+" : "−";
+    const absValue = Math.abs(t.amount);
+    const displayAmount = `${sign}${formatCurrency(absValue)}`;
+    const timeObj = new Date(t.time);
+    const timeStr = timeObj.toLocaleTimeString('en-IN', { hour12: false });
+    
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Signal Trace - ${t.id}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #020617; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { size: A4 portrait; margin: 0; }
+  </style>
+</head>
+<body class="p-8 max-w-[900px] mx-auto min-h-screen flex flex-col">
+  
+  <div class="bg-[#041630] rounded-tl-xl rounded-tr-xl rounded-b-sm p-8 text-white flex justify-between items-center mb-6 shadow-lg">
+    <div>
+      <div class="flex items-center gap-2 mb-3">
+        <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+        <span class="text-[8px] font-bold uppercase tracking-[0.2em] text-slate-300">Live Digital Ledger</span>
+      </div>
+      <h1 class="text-[52px] leading-none font-bold tracking-tight mb-3">${displayAmount}</h1>
+      <p class="text-[8px] font-bold uppercase tracking-widest text-[#94a3b8]">Live Processing • Timestamp: ${timeStr} IST</p>
+    </div>
+    <div class="bg-white/5 border border-white/10 rounded-lg p-5">
+      <p class="text-[8px] font-bold uppercase tracking-widest text-[#94a3b8] mb-1">Settlement Stream</p>
+      <p class="text-sm font-semibold text-white tracking-wide shadow-sm">Priority: High</p>
+    </div>
+  </div>
+
+  <div class="flex gap-6 flex-1">
+    
+    <div class="w-[55%] space-y-6">
+      <div class="bg-white rounded-xl p-8 border border-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.02)]">
+        <h2 class="text-[17px] font-bold text-slate-800 mb-8">Transaction Narrative</h2>
+        
+        <div class="grid grid-cols-2 gap-y-8 gap-x-4 border-b border-slate-50 pb-6 mb-6">
+          <div>
+            <p class="text-[8px] font-[800] text-slate-400 uppercase tracking-widest mb-1">Merchant</p>
+            <p class="text-sm font-bold text-slate-900">${t.merchant}</p>
+          </div>
+          <div>
+            <p class="text-[8px] font-[800] text-slate-400 uppercase tracking-widest mb-1">Category</p>
+            <p class="text-sm font-bold text-slate-900">${t.category}</p>
+          </div>
+        </div>
+        
+        <div class="border-b border-slate-50 pb-6 mb-6">
+          <p class="text-[8px] font-[800] text-slate-400 uppercase tracking-widest mb-1">Description</p>
+          <p class="text-[13px] font-medium text-slate-700 leading-relaxed">Digital transfer processing via secure node gateway. Verified payload matching global ledger.</p>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-y-6 gap-x-4">
+          <div>
+            <p class="text-[8px] font-[800] text-slate-400 uppercase tracking-widest mb-1">Payment Source</p>
+            <p class="text-xs font-bold text-slate-900">${t.source}</p>
+          </div>
+          <div>
+            <p class="text-[8px] font-[800] text-slate-400 uppercase tracking-widest mb-1">Real-Time Verification ID</p>
+            <p class="text-[10px] font-mono font-bold text-slate-900 tracking-wider">UL-RTX-${t.id.slice(0, 8).toUpperCase()}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#f8fafc] rounded-xl p-8 border border-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.02)]">
+        <h2 class="text-[17px] font-bold text-slate-800 mb-6">Audit Log</h2>
+        
+        <table class="w-full text-left">
+          <thead>
+            <tr>
+              <th class="pb-4 text-[8px] font-[800] text-indigo-800/80 uppercase tracking-[0.15em]">Timestamp</th>
+              <th class="pb-4 text-[8px] font-[800] text-indigo-800/80 uppercase tracking-[0.15em]">Action</th>
+              <th class="pb-4 text-[8px] font-[800] text-indigo-800/80 uppercase tracking-[0.15em]">Actor</th>
+              <th class="pb-4 text-[8px] font-[800] text-indigo-800/80 uppercase tracking-[0.15em] text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody class="text-[10px] bg-white rounded-lg overflow-hidden shadow-sm border border-slate-50">
+            <tr class="border-b border-slate-50">
+              <td class="font-mono text-slate-500 py-4 px-4">${timeStr.replace(/(\\d+:\\d+):\\d+/, "$1")}:01.04</td>
+              <td class="font-[800] text-slate-800 py-4">Authorized</td>
+              <td class="text-slate-500 font-medium py-4">User (TouchID)</td>
+              <td class="text-right py-4 px-4"><span class="px-2.5 py-1 rounded-[4px] bg-[#bbf7d0] text-[#166534] font-[800] uppercase tracking-[0.1em] text-[8px]">Success</span></td>
+            </tr>
+            <tr class="border-b border-slate-50">
+              <td class="font-mono text-slate-500 py-4 px-4">${timeStr.replace(/(\\d+:\\d+):\\d+/, "$1")}:01.22</td>
+              <td class="font-[800] text-slate-800 py-4">Authenticated</td>
+              <td class="text-slate-500 font-medium py-4">NPCI Gateway</td>
+              <td class="text-right py-4 px-4"><span class="px-2.5 py-1 rounded-[4px] bg-[#bbf7d0] text-[#166534] font-[800] uppercase tracking-[0.1em] text-[8px]">Success</span></td>
+            </tr>
+            <tr>
+              <td class="font-mono text-slate-500 py-4 px-4">${timeStr.replace(/(\\d+:\\d+):\\d+/, "$1")}:01.89</td>
+              <td class="font-[800] text-slate-800 py-4">Settled</td>
+              <td class="text-slate-500 font-medium py-4">Unitra Ledger</td>
+              <td class="text-right py-4 px-4"><span class="px-2.5 py-1 rounded-[4px] bg-[#bae6fd] text-[#0369a1] font-[800] uppercase tracking-[0.1em] text-[8px]">Pending</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="w-[45%] flex flex-col gap-6">
+      
+      <div class="bg-white rounded-xl p-8 border border-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.02)] flex-1 flex flex-col">
+        <h2 class="text-sm font-bold text-slate-800 mb-2">Verified Payment</h2>
+        <p class="text-[9px] text-slate-500 leading-relaxed mb-8">
+          This transaction is cryptographically signed and secured by the National Payments Corporation of India protocol.
+        </p>
+        
+        <div class="w-full h-24 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-center mb-8">
+          <div class="h-10 w-10 bg-slate-800 rounded flex items-center justify-center shadow-lg">
+            <svg class="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </div>
+        </div>
+
+        <div class="mb-10">
+          <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Digital Signature</p>
+          <div class="bg-[#f8fafc] p-4 rounded-lg text-[8px] font-mono text-slate-400 break-all leading-relaxed border border-slate-100">
+            sha256:7c61a9c47bbc2dcbabc4d7f4e6d2cab2a<br/>18987894321f4ab2a9f8f894321
+          </div>
+        </div>
+
+        <div class="flex justify-between text-[11px] font-bold text-slate-800 border-b border-slate-100 pb-3 mb-3 mt-auto">
+          <span>Network Fee</span>
+          <span>₹0.00</span>
+        </div>
+        <div class="flex justify-between text-[11px] font-bold text-slate-800 mb-8">
+          <span>GST (Inclusive)</span>
+          <span>₹${(absValue * 0.18).toFixed(2)}</span>
+        </div>
+
+        <button class="w-full py-4 bg-[#041630] transition-colors text-center text-[10px] font-bold text-white uppercase tracking-widest rounded-md cursor-pointer border-none mt-auto">
+          Download Receipt
+        </button>
+      </div>
+
+      <div class="bg-white rounded-xl p-6 border border-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.02)] flex items-center gap-4">
+        <div class="h-10 w-10 bg-[#041630] rounded-xl flex items-center justify-center shrink-0 shadow-md">
+          <svg class="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-slate-800">Need Assistance?</p>
+          <p class="text-[9px] font-medium text-slate-500 mt-0.5">Report a problem with this order</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="mt-8 pt-6 flex justify-between items-center text-[8px] font-[800] uppercase tracking-[0.15em] text-[#64748b]">
+    <p>© 2024 Unitra Ledger, Institutional Financial Authority.</p>
+    <div class="flex gap-6">
+      <span>Privacy Policy</span>
+      <span>Terms of Service</span>
+      <span>Security Architecture</span>
+      <span>Regulatory Compliance</span>
+    </div>
+  </div>
+
+</body>
+</html>`;
+
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+      setTimeout(() => { win.print(); }, 1000);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8 space-y-12 bg-slate-50/30 min-h-screen font-sans">
       
@@ -495,7 +671,7 @@ export default function ReportsClient({ plan }: { plan: string }) {
                      </p>
                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Verified Signal</p>
                    </div>
-                   <button className="h-12 w-12 flex items-center justify-center rounded-2xl bg-white border border-slate-100 text-slate-400 opacity-0 group-hover:opacity-100 hover:text-indigo-600 hover:border-indigo-100 transition-all shadow-sm">
+                   <button onClick={() => handleDownloadReport(t)} className="h-12 w-12 flex items-center justify-center rounded-2xl bg-white border border-slate-100 text-slate-400 opacity-0 group-hover:opacity-100 hover:text-indigo-600 hover:border-indigo-100 transition-all shadow-sm">
                      <FileText size={18} />
                    </button>
                 </div>

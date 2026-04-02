@@ -7,7 +7,20 @@ import { MessageSquareText, X, Send, Sparkles, Loader2, Bot } from "lucide-react
 
 export default function ProductAIWidget() {
   const [isOpen, setIsOpen] = useState(false);
-  const { messages, input, handleInputChange, handleSubmit, isLoading, append } = useChat();
+  const { messages, sendMessage, status } = useChat();
+  const [input, setInput] = useState("");
+  const isLoading = status !== 'ready' && status !== 'error';
+  
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => setInput(e.target.value);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+    if (typeof sendMessage === "function") sendMessage({ role: 'user', content: input });
+    setInput("");
+  };
+  const append = (msg: {role: string, content: string}) => {
+    if (typeof sendMessage === "function") sendMessage(msg);
+  };
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {

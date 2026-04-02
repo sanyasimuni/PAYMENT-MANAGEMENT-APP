@@ -250,16 +250,17 @@ export default function SignupPage() {
   }
 
   async function sendOtp() {
-    if (!phoneLocal.trim()) { setOtpMessage("Please enter your phone number first."); return; }
+    const emailInput = document.querySelector<HTMLInputElement>('input[name="email"]');
+    const emailVal = emailInput?.value?.trim() ?? "";
+    if (!emailVal) { setOtpMessage("Please enter your email address first."); return; }
     setOtpBusy(true);
     setOtpMessage(null);
     setOtpProof(null);
-    setDebugOtp(null);
     try {
       const res = await fetch("/api/auth/otp/request", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ identifier: fullPhone, purpose: "signup" }),
+        body: JSON.stringify({ identifier: emailVal, purpose: "signup" }),
       });
       let json;
       try {
@@ -268,11 +269,7 @@ export default function SignupPage() {
         json = {};
       }
       if (!res.ok) { setOtpMessage(String(json?.error ?? "Could not send OTP.")); return; }
-      if (json?.debugOtp) {
-        setDebugOtp(String(json.debugOtp));
-        setOtp(String(json.debugOtp));
-      }
-      setOtpMessage(json?.debugOtp ? "Debug mode: OTP shown below" : "OTP sent to your phone.");
+      setOtpMessage(`OTP sent to ${emailVal}. Check your inbox.`);
     } finally {
       setOtpBusy(false);
     }
@@ -280,14 +277,16 @@ export default function SignupPage() {
 
   async function verifyOtp() {
     if (!otp.trim()) return;
+    const emailInput = document.querySelector<HTMLInputElement>('input[name="email"]');
+    const emailVal = emailInput?.value?.trim() ?? "";
+    if (!emailVal) { setOtpMessage("Enter your email address above first."); return; }
     setOtpBusy(true);
     setOtpMessage(null);
-    setDebugOtp(null);
     try {
       const res = await fetch("/api/auth/otp/verify-signup", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ identifier: fullPhone, otp }),
+        body: JSON.stringify({ identifier: emailVal, otp }),
       });
       let json;
       try {
@@ -297,7 +296,7 @@ export default function SignupPage() {
       }
       if (!res.ok) { setOtpMessage(String(json?.error ?? "OTP verification failed.")); return; }
       setOtpProof(String(json?.proof ?? ""));
-      setOtpMessage("Phone verified.");
+      setOtpMessage("Email verified successfully! ✅");
     } finally {
       setOtpBusy(false);
     }
@@ -496,44 +495,8 @@ export default function SignupPage() {
                   </div>
                 </div>
 
-                {/* OTP / MFA */}
-                <div className="anim-f3 rounded-2xl bg-slate-50 px-6 py-5 border border-slate-200/60">
-                  <div className="flex items-center justify-between gap-4 mb-4">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-700">Phone Verification (OTP)</p>
-                    <button
-                      type="button"
-                      disabled={isBusy || otpBusy || !phoneLocal.trim()}
-                      onClick={sendOtp}
-                      className="px-4 py-1.5 rounded-full bg-blue-600 text-[10px] font-black uppercase tracking-widest text-white hover:bg-blue-500 transition shadow-md shadow-blue-500/20 disabled:opacity-50"
-                    >
-                      {otpBusy ? "Sending…" : "Send OTP"}
-                    </button>
-                  </div>
-                  <div className="flex gap-3">
-                    <input
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
-                      placeholder="Verification code"
-                      className="field-focus h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold placeholder:text-slate-300 outline-none transition"
-                    />
-                    <button
-                      type="button"
-                      onClick={verifyOtp}
-                      disabled={isBusy || otpBusy || !otp.trim()}
-                      className="h-11 px-6 rounded-xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest transition hover:bg-slate-800 disabled:opacity-50"
-                    >
-                      Verify
-                    </button>
-                  </div>
-                  {otpMessage && (
-                    <p className={`mt-3 text-[10px] font-bold uppercase tracking-tight text-center ${otpProof ? "text-emerald-600" : "text-blue-600"}`}>
-                      {otpProof ? "✅ " : ""}{otpMessage}
-                    </p>
-                  )}
-                </div>
-
-                {/* Email */}
-                <div className="anim-f4">
+                {/* Email — moved above OTP so user fills it before requesting code */}
+                <div className="anim-f3">
                   <FormField
                     label="Email Address"
                     name="email"
@@ -543,6 +506,55 @@ export default function SignupPage() {
                     disabled={isBusy}
                     icon={<MailIcon />}
                   />
+                </div>
+
+                {/* OTP / MFA */}
+                <div className="anim-f4 rounded-2xl bg-slate-50 px-6 py-5 border border-slate-200/60">
+                  <div className="flex items-center justify-between gap-4 mb-3">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-700">Email Verification (OTP)</p>
+                      <p className="text-[9px] text-slate-400 font-medium mt-0.5">Enter your email above, then request a code</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isBusy || otpBusy}
+                      onClick={sendOtp}
+                      className="px-4 py-1.5 rounded-full bg-blue-600 text-[10px] font-black uppercase tracking-widest text-white hover:bg-blue-500 transition shadow-md shadow-blue-500/20 disabled:opacity-50 shrink-0"
+                    >
+                      {otpBusy ? "Sending…" : "Send OTP"}
+                    </button>
+                  </div>
+                  <div className="flex gap-3">
+                    <input
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value)}
+                      placeholder="Enter 6-digit code from email"
+                      inputMode="numeric"
+                      maxLength={6}
+                      className="field-focus h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold placeholder:text-slate-300 outline-none transition tracking-widest"
+                    />
+                    <button
+                      type="button"
+                      onClick={verifyOtp}
+                      disabled={isBusy || otpBusy || !otp.trim() || otp.length < 6}
+                      className="h-11 px-6 rounded-xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest transition hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      Verify
+                    </button>
+                  </div>
+                  {otpMessage && (
+                    <p className={`mt-3 text-[10px] font-bold uppercase tracking-tight text-center ${
+                      otpProof ? "text-emerald-600" : otpMessage.toLowerCase().includes("could not") || otpMessage.toLowerCase().includes("invalid") || otpMessage.toLowerCase().includes("expired") || otpMessage.toLowerCase().includes("failed") ? "text-rose-600" : "text-blue-600"
+                    }`}>
+                      {otpMessage}
+                    </p>
+                  )}
+                  {otpProof && (
+                    <div className="mt-2 flex items-center justify-center gap-2 text-emerald-600">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-[9px] font-black uppercase tracking-widest">Email Verified — Ready to Create Account</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Passwords */}

@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -56,6 +56,7 @@ model Transaction {
   gateway     String?
   status      String   @default("COMPLETED")
   orderId     String?  @unique
+  scheduledAt DateTime?
   createdAt   DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

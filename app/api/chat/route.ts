@@ -1,5 +1,5 @@
 export const dynamic = "force-dynamic"; 
-import { createOpenAI } from '@ai-sdk/openai';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { streamText } from 'ai';
 
 // Allow streaming responses up to 30 seconds
@@ -13,22 +13,19 @@ export async function POST(req: Request) {
     if (!messages || !Array.isArray(messages)) {
       return new Response("Missing messages", { status: 400 });
     }
-    if (!messages || !Array.isArray(messages)) {
-      return new Response("Missing messages", { status: 400 });
-    }
 
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     if (!apiKey) {
-      console.error("DEBUG: OPENAI_API_KEY missing");
+      console.error("DEBUG: GOOGLE_GENERATIVE_AI_API_KEY missing");
       return new Response("API Key missing", { status: 500 });
     }
 
-    const openai = createOpenAI({ apiKey });
+    const google = createGoogleGenerativeAI({ apiKey });
     
     const SYSTEM_PROMPT = `You are the official UNITRAPAY AI Premium Support Specialist. Help users with reconciliation and payment failures. Be professional and concise.`;
 
     const result = streamText({
-      model: openai('gpt-4o'),
+      model: google('gemini-1.5-pro'),
       messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
     });
 

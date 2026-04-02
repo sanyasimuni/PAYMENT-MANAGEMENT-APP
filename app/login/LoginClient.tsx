@@ -77,24 +77,13 @@ export default function LoginClient() {
   }
 
   async function onOtpRequest(identifier: string) {
+    if (!identifier.trim()) return;
     setIsBusy(true);
     setMessage(null);
     setDebugOtp(null);
     try {
-      const res = await fetch("/api/auth/otp/request", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ identifier }),
-      });
-      let json;
-      try {
-        json = await res.json();
-      } catch {
-        json = {};
-      }
-      if (!res.ok) { setMessage(json?.error ?? "Could not send OTP."); return; }
-      if (json?.debugOtp) setDebugOtp(String(json.debugOtp));
-      setMessage("OTP sent. (Demo mode shows OTP below when AUTH_DEBUG=true.)");
+      // Navigate to the dedicated OTP page with identifier
+      router.push(`/otp?identifier=${encodeURIComponent(identifier)}&next=${encodeURIComponent(returnTo)}`);
     } finally {
       setIsBusy(false);
     }

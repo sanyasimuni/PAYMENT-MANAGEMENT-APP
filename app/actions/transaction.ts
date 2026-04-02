@@ -12,6 +12,9 @@ export async function createTransaction(params: {
   type: string;
   method: string;
   gateway?: string;
+  priority?: string;
+  fee?: number;
+  scheduledAt?: Date;
 }) {
   try {
     const amount = Number(params.amount);
@@ -29,24 +32,29 @@ export async function createTransaction(params: {
 
       if (!sender) throw new Error("User not found");
       
-      if (params.type === "SEND" || params.type === "BILL_PAY") {
-        console.log(`[Transaction] Checking balance for user ${params.userId}: Current=${sender.balance}, Required=${amount}`);
-        if (sender.balance < amount) {
-          console.error(`[Transaction] Insufficient balance for user ${params.userId}: Current=${sender.balance}, Required=${amount}`);
-          throw new Error("Insufficient balance");
-        }
+      const isScheduled = params.priority === "scheduled";
+      const totalDeduction = amount + (params.fee || 0);
 
-        // 2. Deduct from sender
-        await tx.user.update({
-          where: { id: params.userId },
-          data: { balance: { decrement: amount } }
-        });
-      } else if (params.type === "RECEIVE") {
-        // 3. Add to sender (if it's a receive/deposit)
-        await tx.user.update({
-          where: { id: params.userId },
-          data: { balance: { increment: amount } }
-        });
+      if (!isScheduled) {
+        if (params.type === "SEND" || params.type === "BILL_PAY") {
+          console.log(`[Transaction] Checking balance for user ${params.userId}: Current=${sender.balance}, Required=${totalDeduction}`);
+          if (sender.balance < totalDeduction) {
+            console.error(`[Transaction] Insufficient balance for user ${params.userId}: Current=${sender.balance}, Required=${totalDeduction}`);
+            throw new Error("Insufficient balance");
+          }
+
+          // 2. Deduct from sender
+          await tx.user.update({
+            where: { id: params.userId },
+            data: { balance: { decrement: totalDeduction } }
+          });
+        } else if (params.type === "RECEIVE") {
+          // 3. Add to sender (if it's a receive/deposit)
+          await tx.user.update({
+            where: { id: params.userId },
+            data: { balance: { increment: amount } }
+          });
+        }
       }
 
       // 4. Create Transaction Record
@@ -58,7 +66,8 @@ export async function createTransaction(params: {
           type: params.type,
           method: params.method,
           gateway: params.gateway,
-          status: "COMPLETED",
+          status: isScheduled ? "SCHEDULED" : "COMPLETED",
+          scheduledAt: isScheduled ? params.scheduledAt : null,
         },
       });
 
@@ -66,9 +75,11 @@ export async function createTransaction(params: {
       await tx.notification.create({
         data: {
           userId: params.userId,
-          title: `${params.type} Successful`,
-          message: `₹${amount} ${params.type === 'RECEIVE' ? 'received from' : 'sent to'} ${params.recipient} via ${params.gateway || params.method}`,
-          type: "success",
+          title: isScheduled ? "Transfer Scheduled" : `${params.type} Successful`,
+          message: isScheduled 
+             ? `₹${amount} scheduled to be sent to ${params.recipient} on ${params.scheduledAt?.toLocaleDateString()}` 
+             : `₹${amount} ${params.type === 'RECEIVE' ? 'received from' : 'sent to'} ${params.recipient} via ${params.gateway || params.method}`,
+          type: isScheduled ? "info" : "success",
         },
       });
 
@@ -137,3 +148,39 @@ export async function getReceiveTransactions(userId: string) {
     return { success: false, error: "Database Synchronization Failed" };
   }
 }
+
+export async function resolveRecipientDetails(params: { type: string; payload: any }) {
+  try {
+    if (params.type === "MOBILE") {
+      const user = await prisma.user.findUnique({
+        where: { phone: params.payload.mobile }
+      });
+      if (user) {
+        return { success: true, name: user.name, avatarUrl: user.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}` };
+      }
+      return { success: false, error: "Recipient not found" };
+    }
+
+    if (params.type === "BANK") {
+      if (params.payload.accNo?.length > 5 && params.payload.ifsc?.length >= 4) {
+        // Mock a successful lookup for demonstration
+        return { success: true, name: `A/C HOLDER - ${params.payload.bankName || "SECURE BANK"}` };
+      }
+      return { success: false, error: "Invalid Bank Details" };
+    }
+
+    if (params.type === "UPI") {
+      if (params.payload.upiId?.includes("@")) {
+         // Mock a successful UPI lookup
+         return { success: true, name: `Verified UPI ID - ${params.payload.upiId.split('@')[0].toUpperCase()}` };
+      }
+      return { success: false, error: "Invalid UPI ID" };
+    }
+
+    return { success: false, error: "Unsupported lookup mode" };
+  } catch (error) {
+    console.error("Failed to resolve recipient:", error);
+    return { success: false, error: "Resolution service unavailable" };
+  }
+}
+

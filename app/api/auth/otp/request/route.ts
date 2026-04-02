@@ -72,7 +72,7 @@ export async function POST(request: Request) {
   }
 
   const otp = generateOtp();
-  const expiresMinutes = 10;
+  const expiresMinutes = 5;
   const expiresAt = new Date(Date.now() + expiresMinutes * 60_000);
 
   await prisma.otpChallenge.create({

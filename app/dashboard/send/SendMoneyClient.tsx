@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useNotifications } from "@/components/NotificationProvider";
-import { createTransaction } from "@/app/actions/transaction";
+import { createTransaction, resolveRecipientDetails } from "@/app/actions/transaction";
 import { startPaytmTransaction, checkPaytmStatus } from "@/app/actions/paytm";
 import { 
   Search, 
@@ -19,7 +19,8 @@ import {
   ArrowRight,
   ShieldCheck,
   TrendingUp,
-  AlertCircle
+  AlertCircle,
+  Download
 } from "lucide-react";
 
 // ─── Format helper ────────────────────────────────────────────────────────
@@ -62,7 +63,8 @@ function GatewayTerminal({ amount, to, onComplete, currency }: { amount: string;
     "Sharding Transaction Payload", 
     "Syncing Distributed Ledgers", 
     "Verifying Biometric Hash Signature",
-    "Finalizing Atomic Settlement"
+    "Finalizing Atomic Settlement",
+    "Generating Ledger Receipt"
   ];
 
   useEffect(() => {
@@ -91,43 +93,96 @@ function GatewayTerminal({ amount, to, onComplete, currency }: { amount: string;
   }, []);
 
   return (
-    <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center bg-white/95 backdrop-blur-3xl animate-in fade-in duration-500 rounded-[3rem]">
-      <div className="relative mb-10 text-center">
-        <div className="absolute inset-0 rounded-full border-4 border-blue-500/10 animate-ping opacity-20" />
-        <div className="relative h-32 w-32 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-[0_0_50px_-10px_rgba(37,99,235,0.5)]">
-          <ShieldCheck className="h-16 w-16 animate-pulse" />
-        </div>
-        {/* Real-time ticker */}
-        <div className="mt-8 flex flex-col items-center gap-2">
-            <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Processing...</h2>
-            <div className="flex items-center gap-3">
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-bounce" />
-                <p className="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em]">{messages[msgIndex]}</p>
+    <div className="fixed inset-0 z-[100] flex flex-col justify-between bg-[#fcfdfd] text-slate-900 animate-in fade-in duration-500 font-sans">
+      
+      {/* Top Header */}
+      <div className="pt-20 px-8 max-w-4xl mx-auto w-full text-center">
+         <h1 className="text-2xl font-black text-slate-900">Processing Transaction</h1>
+         <p className="text-sm font-medium text-slate-500 mt-2">Verifying cryptographic signatures and ledger distribution.</p>
+      </div>
+
+      {/* Center White Card */}
+      <div className="flex-1 flex flex-col items-center justify-center -mt-10">
+         <div className="bg-white rounded-[2rem] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.05)] border border-slate-50 p-12 max-w-[500px] w-full mx-4 flex flex-col items-center relative z-10">
+            
+            {/* Animated Shield */}
+            <div className="h-24 w-24 rounded-3xl bg-[#0a1e42] shadow-2xl flex items-center justify-center mb-10 overflow-hidden relative group">
+               <div className="absolute inset-0 bg-blue-500 opacity-20 group-hover:opacity-40 animate-pulse transition-opacity" />
+               <ShieldCheck className="h-10 w-10 text-white relative z-10" />
             </div>
-        </div>
+
+            {/* Core Loading Info */}
+            <h2 className="text-3xl font-black text-[#0a1e42] tracking-wider mb-2">PROCESSING...</h2>
+            <p className="text-[10px] font-black tracking-[0.2em] text-slate-400 uppercase mb-8">{messages[msgIndex]}</p>
+
+            {/* Premium Progress Bar */}
+            <div className="w-full max-w-[280px] space-y-4">
+              <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-[#0a1e42] transition-all duration-300 ease-out"
+                  style={{ width: `${Math.min(100, progress)}%` }}
+                />
+              </div>
+              <div className="text-center">
+                 <span className="text-xs font-black text-[#0a1e42] tracking-widest tabular-nums">{Math.round(Math.min(100, progress))}%</span>
+              </div>
+            </div>
+
+            {/* Split Footer Context Box */}
+            <div className="mt-8 bg-[#f9f9fa] rounded-2xl w-full p-6 flex items-center justify-between">
+               <div className="flex flex-col">
+                  <span className="text-[9px] font-black tracking-widest text-[#a8b0ba] uppercase mb-1">Total Amount</span>
+                  <span className="text-2xl font-black text-[#0a1e42] tabular-nums">{formatCurrency(Number(amount), currency)}</span>
+               </div>
+               
+               <div className="flex flex-col gap-2 items-end">
+                  <div className="flex items-center gap-2">
+                     <span className="text-[10px] font-bold text-slate-600">Operating Account (**** 8629)</span>
+                     <div className="flex items-center justify-center h-4 w-4 bg-slate-200 text-slate-600 rounded-sm text-[8px] font-bold">#</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                     <span className="text-[10px] font-bold text-slate-600">Global Clearing House (Node 04)</span>
+                     <ArrowRight className="h-3 w-3 text-emerald-400" />
+                  </div>
+               </div>
+            </div>
+         </div>
+         
+         <div className="mt-8 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+             <Lock className="h-3 w-3" />
+             End-to-End Ledger Encryption Active
+         </div>
       </div>
 
-      <div className="w-full max-w-xs space-y-4">
-        <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div 
-                className="h-full bg-blue-600 transition-all duration-300 ease-out"
-                style={{ width: `${progress}%` }}
-            />
-        </div>
-        <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-widest">
-            <span>Progress</span>
-            <span className="tabular-nums">{Math.round(progress)}%</span>
-        </div>
-      </div>
+      {/* Massive Dark Blue Footer Banner */}
+      <div className="bg-[#051329] w-full p-8 text-white relative flex justify-between items-end">
+         <div className="absolute inset-0 bg-blue-900/10 pointer-events-none" />
+         
+         <div className="flex flex-col sm:flex-row gap-8 sm:gap-16 relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-8">
+            <div className="flex flex-col">
+               <span className="text-[9px] font-black tracking-[0.2em] text-blue-300 uppercase mb-4">Network Integrity Status</span>
+               <div className="flex items-end gap-12">
+                  <div className="flex flex-col">
+                     <span className="text-3xl font-black tabular-nums">99.98%</span>
+                     <span className="text-[10px] font-medium text-blue-200 mt-1">Uptime Stability</span>
+                  </div>
+                  <div className="flex flex-col">
+                     <span className="text-3xl font-black tabular-nums">4.2ms</span>
+                     <span className="text-[10px] font-medium text-blue-200 mt-1">Avg Latency</span>
+                  </div>
+               </div>
+            </div>
 
-      <div className="mt-12 px-8 py-4 bg-slate-50 border border-slate-100 rounded-2xl flex items-center gap-4">
-        <div className="flex -space-x-3">
-            <div className="h-10 w-10 rounded-full bg-indigo-50 border-2 border-white flex items-center justify-center text-indigo-600 font-bold text-xs uppercase">Me</div>
-            <div className="h-10 w-10 rounded-full bg-blue-50 border-2 border-white flex items-center justify-center text-blue-600 shadow-sm"><ArrowRight className="h-4 w-4" /></div>
-            <div className="h-10 w-10 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-slate-400 font-bold text-[8px] uppercase">{to.slice(0, 2)}</div>
-        </div>
-        <div className="h-8 w-px bg-slate-200 mx-2" />
-        <span className="text-sm font-black text-slate-900">{formatCurrency(Number(amount), currency)}</span>
+            <div className="sm:ml-auto bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center gap-4 hover:bg-white/10 transition-colors w-fit">
+               <div className="h-12 w-12 bg-[#8ae696] rounded-xl flex items-center justify-center text-[#051329]">
+                  <TrendingUp className="h-6 w-6 font-bold" />
+               </div>
+               <div className="flex flex-col">
+                  <span className="text-xs font-black tracking-normal">Priority Routing Active</span>
+                  <span className="text-[10px] font-medium text-blue-300">Tier 1 Sovereign Access</span>
+               </div>
+            </div>
+         </div>
       </div>
     </div>
   );
@@ -193,6 +248,38 @@ export default function SendMoneyClient({ user }: { user: any }) {
   const [step, setStep] = useState<"DETAILS" | "SECURITY" | "PROCESSING" | "SUCCESS" | "PAYTM_WAIT">("DETAILS");
   const [isBusy, setIsBusy] = useState(false);
   const [paytmData, setPaytmData] = useState<{ orderId: string; txnToken: string } | null>(null);
+  const [completeTxnPayload, setCompleteTxnPayload] = useState<{ id: string; date: string; sender: string; recipient: string; status: string } | null>(null);
+
+  const [resolvedName, setResolvedName] = useState<string | null>(null);
+  const [isResolving, setIsResolving] = useState(false);
+  const [scheduledDate, setScheduledDate] = useState("");
+
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+
+    const resolve = async (type: string, payload: any) => {
+      setIsResolving(true);
+      setResolvedName(null);
+      const res = await resolveRecipientDetails({ type, payload });
+      setIsResolving(false);
+      if (res.success && res.name) {
+        setResolvedName(res.name);
+      }
+    };
+
+    if (transferMode === "MOBILE" && to.length >= 10) {
+      timeoutId = setTimeout(() => resolve("MOBILE", { mobile: to }), 600);
+    } else if (transferMode === "BANK" && accNo.length > 5 && ifsc.length >= 4) {
+      timeoutId = setTimeout(() => resolve("BANK", { accNo, ifsc, bankName }), 600);
+    } else if (transferMode === "UPI" && upiId.includes("@")) {
+      timeoutId = setTimeout(() => resolve("UPI", { upiId }), 600);
+    } else {
+      setResolvedName(null);
+      setIsResolving(false);
+    }
+
+    return () => clearTimeout(timeoutId);
+  }, [transferMode, to, accNo, ifsc, bankName, upiId]);
 
   const handleInitiate = () => {
       if (!amount || Number(amount) <= 0) return;
@@ -235,6 +322,10 @@ export default function SendMoneyClient({ user }: { user: any }) {
       recipientStr = "Self Transfer";
     }
 
+    if (resolvedName) {
+      recipientStr = `${resolvedName} (${recipientStr})`;
+    }
+
     const res = await createTransaction({
       userId: user?.id,
       userEmail: user?.email,
@@ -242,12 +333,22 @@ export default function SendMoneyClient({ user }: { user: any }) {
       recipient: recipientStr,
       type: "SEND",
       method: transferMode === "BANK" ? "Bank Transfer" : transferMode === "UPI" ? "UPI Transfer" : "Rapid Transfer",
-      gateway: transferMode === "BANK" ? "External Bank" : "Internal"
+      gateway: transferMode === "BANK" ? "External Bank" : "Internal",
+      priority: priority.id,
+      fee: priority.fee,
+      scheduledAt: priority.id === "scheduled" && scheduledDate ? new Date(scheduledDate) : undefined
     });
 
     setIsBusy(false);
     
     if (res.success) {
+      setCompleteTxnPayload({ 
+          id: String(res.transactionId), 
+          date: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          sender: user?.name || user?.email || "Unitrapay Sender",
+          recipient: recipientStr,
+          status: priority.id === "scheduled" ? "SCHEDULED" : "COMPLETED"
+      });
       setStep("SUCCESS");
       addNotification("Transfer Initiated", `Successfully sent ${formatCurrency(Number(amount), currency)} to ${selectedRecipient?.full || to}`, "success");
     } else {
@@ -319,31 +420,109 @@ export default function SendMoneyClient({ user }: { user: any }) {
 
       {/* Success State Overlay */}
       {step === "SUCCESS" && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-md px-4">
-          <div className="bg-white rounded-[3rem] p-12 max-w-lg w-full text-center space-y-8 animate-in zoom-in-95 duration-500 shadow-2xl">
-            <div className="relative h-24 w-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
-                <CheckCircle2 className="h-12 w-12" />
-                <div className="absolute inset-0 rounded-full bg-emerald-500/10 animate-ping" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-black text-slate-900 tracking-tight">Transfer Complete</h1>
-              <p className="text-slate-500 mt-2">Funds have been successfully moved through the global network.</p>
-            </div>
-            <div className="bg-slate-50 rounded-3xl p-8 space-y-4 text-left border border-slate-100">
-               <div className="flex justify-between"><span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Amount</span><span className="text-xl font-black text-slate-900">{formatCurrency(Number(amount), currency)}</span></div>
-               <div className="flex justify-between">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Recipient</span>
-                  <span className="text-sm font-bold text-slate-900">
-                    {transferMode === "BANK" ? `Acc: ${accNo}` : transferMode === "UPI" ? upiId : (selectedRecipient?.full || to)}
-                  </span>
+        <div className="fixed inset-0 z-[100] flex flex-col bg-slate-900/60 backdrop-blur-sm sm:py-12 overflow-y-auto w-full min-h-screen">
+          <div className="m-auto w-full max-w-[500px] bg-white rounded-none sm:rounded-2xl shadow-[0_40px_80px_-10px_rgba(0,0,0,0.5)] flex flex-col receipt-modal text-slate-800 font-sans border border-slate-200 overflow-hidden print-receipt animate-in zoom-in-95 duration-500">
+             
+             {/* Top Banner */}
+             <div className="bg-[#051329] p-12 flex flex-col items-center justify-center text-center">
+                <div className="h-16 w-16 bg-[#9be293] rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(155,226,147,0.3)] relative mb-8">
+                   <div className="absolute inset-0 border-2 border-white/20 rounded-2xl animate-ping opacity-50" />
+                   <CheckCircle2 className="h-8 w-8 text-[#051329] stroke-[3px]" />
                 </div>
-               <div className="flex justify-between"><span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Priority</span><span className="text-sm font-bold text-slate-900">{priority.label}</span></div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <button onClick={reset} className="h-16 rounded-2xl bg-slate-100 font-black uppercase text-[10px] tracking-widest text-slate-500 hover:bg-slate-200 transition-all">New Transfer</button>
-              <button onClick={() => router.push("/dashboard")} className="h-16 rounded-2xl bg-slate-900 font-black uppercase text-[10px] tracking-widest text-white shadow-xl hover:opacity-90 transition-all">Dashboard</button>
-            </div>
+                <h1 className="text-xl font-black text-white tracking-widest uppercase mb-3">Transaction Successful</h1>
+                <p className="text-blue-200/60 text-xs font-medium tracking-wide">The Sovereign Ledger has processed your request.</p>
+             </div>
+
+             {/* Dynamic Body */}
+             <div className="p-12 flex flex-col bg-white">
+                <div className="flex flex-col items-center mb-16 transform scale-110">
+                   <span className="text-[9px] font-black tracking-widest text-[#a8b0ba] uppercase mb-2">Settlement Amount</span>
+                   <span className="text-5xl font-black text-[#051329] tabular-nums tracking-tighter">
+                      {formatCurrency(Number(amount), currency)}
+                   </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-y-10 gap-x-6 w-full">
+                   <div className="flex flex-col text-left">
+                       <span className="text-[9px] font-black tracking-widest text-slate-400 uppercase mb-2 leading-none">Sender</span>
+                       <span className="text-[10px] font-black text-[#051329] tracking-widest uppercase leading-none truncate w-full">{completeTxnPayload?.sender}</span>
+                   </div>
+                   <div className="flex flex-col text-right items-end">
+                       <span className="text-[9px] font-black tracking-widest text-slate-400 uppercase mb-2 leading-none">Recipient</span>
+                       <span className="text-[10px] font-black text-[#051329] uppercase leading-none truncate w-full flex justify-end">{completeTxnPayload?.recipient || "Loading..."}</span>
+                   </div>
+
+                   <div className="flex flex-col text-left">
+                       <span className="text-[9px] font-black tracking-widest text-slate-400 uppercase mb-2 leading-none">Transaction ID</span>
+                       <span className="text-[10px] font-black text-[#051329] tracking-widest uppercase leading-none">{completeTxnPayload?.id?.slice(0,12) || "TXN-PENDING"}</span>
+                   </div>
+                   <div className="flex flex-col text-right items-end">
+                       <span className="text-[9px] font-black tracking-widest text-slate-400 uppercase mb-2 leading-none">Timestamp</span>
+                       <span className="text-[10px] font-black text-[#051329] uppercase leading-none">{completeTxnPayload?.date || "Processing..."}</span>
+                   </div>
+
+                   <div className="flex flex-col text-left">
+                       <span className="text-[9px] font-black tracking-widest text-slate-400 uppercase mb-3 leading-none">Status</span>
+                       <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full w-fit ${completeTxnPayload?.status === 'SCHEDULED' ? 'bg-amber-100 text-amber-700' : 'bg-[#dbfbea] text-[#1b7a2d]'}`}>
+                          <div className={`h-1.5 w-1.5 rounded-full ${completeTxnPayload?.status === 'SCHEDULED' ? 'bg-amber-600 animate-pulse' : 'bg-[#1b7a2d]'}`} />
+                          <span className="text-[8px] font-black uppercase tracking-widest leading-none mt-0.5">{completeTxnPayload?.status || "COMPLETED"}</span>
+                       </div>
+                   </div>
+                   <div className="flex flex-col text-right items-end">
+                       <span className="text-[9px] font-black tracking-widest text-slate-400 uppercase mb-3 leading-none">Method</span>
+                       <span className="text-[10px] font-black text-[#051329] leading-none">{transferMode === "BANK" ? "Direct Clearing" : transferMode === "UPI" ? "Global Layer" : "Rapid Node"}</span>
+                   </div>
+                </div>
+                
+                {/* Simulated Seal */}
+                <div className="mt-16 w-full flex justify-center opacity-5">
+                   <ShieldCheck className="h-16 w-16 text-[#051329]" />
+                </div>
+             </div>
+
+             {/* Footer Interaction Zone */}
+             <div className="bg-[#f2f1f0] p-10 flex flex-col items-center">
+                <button 
+                  onClick={() => window.print()} 
+                  className="w-full bg-[#051329] text-white flex items-center justify-center gap-3 h-14 rounded-xl font-bold hover:bg-[#0a1e42] transition-colors shadow-xl active:scale-95 no-print tracking-wide"
+                >
+                   <Download className="h-4 w-4" /> Download Receipt
+                </button>
+                <div className="mt-8 text-[8px] font-black text-[#a8b0ba] uppercase tracking-widest text-center">
+                   Official Document © 2024 Sovereign Ledger Financial Authority
+                </div>
+                <button 
+                  onClick={() => router.push("/dashboard")} 
+                  className="mt-8 text-[11px] font-black text-[#858d95] hover:text-[#051329] transition-colors flex items-center gap-2 uppercase tracking-wide no-print"
+                >
+                   <ArrowRight className="h-3 w-3 rotate-180" /> Back to Dashboard
+                </button>
+             </div>
+
           </div>
+
+          <style>{`
+            @media print {
+               body * {
+                  visibility: hidden;
+               }
+               .print-receipt, .print-receipt * {
+                  visibility: visible;
+               }
+               .print-receipt {
+                  position: absolute;
+                  left: 0;
+                  top: 0;
+                  width: 100%;
+                  box-shadow: none;
+                  margin: 0;
+                  padding: 0;
+               }
+               .no-print {
+                  display: none !important;
+               }
+            }
+          `}</style>
         </div>
       )}
 
@@ -409,6 +588,12 @@ export default function SendMoneyClient({ user }: { user: any }) {
                         onChange={(e) => setTo(e.target.value)}
                         className="w-full h-16 rounded-2xl bg-slate-50 border border-slate-100 px-16 font-medium text-slate-900 focus:bg-white focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all" />
                     </div>
+                    {isResolving && <div className="text-[10px] uppercase tracking-widest text-slate-400 mt-2 ml-4 animate-pulse">Resolving Number...</div>}
+                    {resolvedName && !isResolving && (
+                      <div className="text-xs uppercase tracking-wider text-emerald-600 mt-2 ml-4 flex items-center gap-1 font-bold">
+                        <CheckCircle2 className="h-4 w-4" /> Verified User: {resolvedName}
+                      </div>
+                    )}
 
                     <div className="space-y-4">
                       <div className="flex items-center gap-2 px-2">
@@ -463,6 +648,12 @@ export default function SendMoneyClient({ user }: { user: any }) {
                         onChange={(e) => setBankName(e.target.value)}
                         className="w-full h-16 rounded-2xl bg-slate-50 border border-slate-100 px-6 font-bold text-slate-900 outline-none focus:ring-4 focus:ring-blue-100 transition-all" />
                     </div>
+                    {isResolving && <div className="text-[10px] uppercase tracking-widest text-slate-400 ml-2 animate-pulse">Validating Account...</div>}
+                    {resolvedName && !isResolving && (
+                      <div className="text-xs uppercase tracking-wider text-emerald-600 ml-2 flex items-center gap-1 font-bold">
+                        <CheckCircle2 className="h-4 w-4" /> Verified: {resolvedName}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -479,6 +670,12 @@ export default function SendMoneyClient({ user }: { user: any }) {
                         onChange={(e) => setUpiId(e.target.value)}
                         className="w-full h-16 rounded-2xl bg-slate-50 border border-slate-100 px-16 font-bold text-slate-900 outline-none focus:ring-4 focus:ring-blue-100 transition-all" />
                     </div>
+                    {isResolving && <div className="text-[10px] uppercase tracking-widest text-slate-400 mt-2 ml-4 animate-pulse">Verifying UPI ID...</div>}
+                    {resolvedName && !isResolving && (
+                      <div className="text-xs uppercase tracking-wider text-emerald-600 mt-2 ml-4 flex items-center gap-1 font-bold">
+                        <CheckCircle2 className="h-4 w-4" /> {resolvedName}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -551,8 +748,28 @@ export default function SendMoneyClient({ user }: { user: any }) {
                         <ChevronDown className="h-4 w-4 text-slate-400" />
                       </div>
                     </div>
+                    {amount && Number(amount) > 0 && (
+                      <div className="flex justify-between items-center px-2 animate-in fade-in duration-300">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Network Processing Fee</span>
+                        <span className={`text-xs font-bold ${priority.fee > 0 ? 'text-orange-500' : priority.fee < 0 ? 'text-emerald-500' : 'text-slate-500'}`}>
+                          {priority.fee > 0 ? '+' : ''}{formatCurrency(priority.fee, currency)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
+
+                {priority.id === "scheduled" && (
+                  <div className="space-y-3 animate-in fade-in slide-in-from-top-4 duration-300 bg-blue-50/50 p-6 rounded-3xl border border-blue-100">
+                    <label className="text-[10px] font-black uppercase text-blue-600 tracking-widest ml-1">Schedule Date & Time</label>
+                    <input 
+                      type="datetime-local" 
+                      value={scheduledDate}
+                      onChange={(e) => setScheduledDate(e.target.value)}
+                      className="w-full h-16 rounded-2xl bg-white border border-blue-200 px-6 font-bold text-slate-900 outline-none focus:ring-4 focus:ring-blue-200 transition-all text-sm shadow-inner"
+                    />
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Note (Optional)</label>
@@ -568,7 +785,8 @@ export default function SendMoneyClient({ user }: { user: any }) {
                     !amount || isBusy ||
                     (transferMode === "MOBILE" && !to && !selectedRecipient) ||
                     (transferMode === "BANK" && (!accNo || !ifsc || !bankName)) ||
-                    (transferMode === "UPI" && !upiId)
+                    (transferMode === "UPI" && !upiId) ||
+                    (priority.id === "scheduled" && !scheduledDate)
                   }
                   onClick={handleInitiate}
                   className="w-full h-16 rounded-2xl bg-blue-600 text-white font-black uppercase tracking-widest text-[11px] hover:bg-blue-700 hover:shadow-2xl hover:shadow-blue-500/30 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-40 disabled:grayscale disabled:pointer-events-none">

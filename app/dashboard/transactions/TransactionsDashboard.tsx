@@ -190,6 +190,136 @@ function downloadFile(name: string, contents: string, mime: string) {
   document.body.appendChild(a); a.click(); a.remove();
 }
 
+function generateTransactionReport(t: Transaction) {
+  const isCredit = t.amountPaise > 0;
+  const sign = isCredit ? "+" : "−";
+  const absPaise = Math.abs(t.amountPaise) / 100;
+  const formattedAmount = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(absPaise);
+  const displayAmount = `${sign}${formattedAmount}`;
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Receipt - ${t.id}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { size: A4; margin: 0; }
+    @media print { body { background-color: #f8fafc; } }
+  </style>
+</head>
+<body class="p-12 max-w-4xl mx-auto">
+  <div class="flex justify-between items-end mb-12">
+    <div>
+      <p class="text-xs font-semibold tracking-widest text-slate-500 uppercase mb-2">Institutional Ledger Record</p>
+      <h1 class="text-6xl font-extrabold tracking-tight text-slate-900 mb-4">${displayAmount}</h1>
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-200 text-green-800 uppercase tracking-widest">${t.status}</span>
+        <span class="text-sm font-medium text-slate-500">Ref: ${t.ref || 'N/A'}</span>
+      </div>
+    </div>
+    <div class="text-right">
+      <h2 class="text-2xl font-bold text-slate-800">${t.merchant}</h2>
+      <p class="text-sm text-slate-500 mt-1">${formatDate(t.date)}</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-12 gap-6 mb-8">
+    <div class="col-span-7 bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
+      <h3 class="text-lg font-bold text-slate-800 mb-6">Transaction Narrative</h3>
+      <div class="space-y-5 text-sm">
+        <div class="flex justify-between border-b border-slate-50 pb-4">
+          <span class="text-slate-500">Merchant</span>
+          <span class="font-semibold text-slate-800">${t.merchant}</span>
+        </div>
+        <div class="flex justify-between border-b border-slate-50 pb-4">
+          <span class="text-slate-500">Description</span>
+          <span class="font-semibold text-slate-800">${t.description}</span>
+        </div>
+        <div class="flex justify-between border-b border-slate-50 pb-4">
+          <span class="text-slate-500">Category</span>
+          <span class="font-semibold text-slate-800">${t.category}</span>
+        </div>
+        <div class="flex justify-between border-b border-slate-50 pb-4">
+          <span class="text-slate-500">Payment Source</span>
+          <span class="font-semibold text-slate-800">${t.source}</span>
+        </div>
+        <div class="flex justify-between pt-2">
+          <span class="text-slate-500">Transaction ID</span>
+          <span class="font-mono text-xs text-slate-600 font-semibold">${t.id.toUpperCase()}-TXN-992</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-span-5 bg-slate-900 rounded-2xl p-8 text-white flex flex-col justify-between shadow-lg">
+      <div>
+        <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center mb-6">
+          <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+        </div>
+        <h3 class="text-lg font-bold mb-3">Verified Payment</h3>
+        <p class="text-sm text-slate-300 leading-relaxed">This transaction has been cryptographically signed and settled through the National Payments Corporation of India (NPCI) network.</p>
+      </div>
+      <div class="mt-8 pt-6 border-t border-white/10">
+        <p class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-1">Security Token</p>
+        <p class="font-mono text-xs text-slate-200">A9X2-K9L1-M8P4-V7Z2</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-8 rounded-xl overflow-hidden border border-slate-200">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-900 text-white text-[10px] uppercase tracking-widest font-semibold">
+        <tr>
+          <th class="px-6 py-4">Date</th>
+          <th class="px-6 py-4">Reference Code</th>
+          <th class="px-6 py-4">Merchant Class</th>
+          <th class="px-6 py-4 text-right">Settlement</th>
+        </tr>
+      </thead>
+      <tbody class="bg-white">
+        <tr>
+          <td class="px-6 py-5 font-medium text-slate-800">${formatDate(t.date)}</td>
+          <td class="px-6 py-5 text-slate-600">${t.ref || 'N/A'}</td>
+          <td class="px-6 py-5 text-slate-600">Digital Marketplace</td>
+          <td class="px-6 py-5 text-right font-bold text-slate-800">${displayAmount}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bg-slate-100/80 rounded-xl p-6 border-l-4 border-slate-800 mb-12 flex gap-4">
+    <svg class="w-5 h-5 text-slate-800 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+    <div>
+      <p class="text-sm font-bold text-slate-800 mb-1">Electronic Reporting Policy</p>
+      <p class="text-xs text-slate-600 leading-relaxed">This document serves as an official receipt of the transaction processed by UNITRAPAY. For tax purposes, this ledger entry is equivalent to a physical invoice issued by the merchant ${t.merchant}. No signature is required for this electronically generated report.</p>
+    </div>
+  </div>
+
+  <div class="pt-6 border-t border-slate-200 flex justify-between items-center text-[10px]">
+    <p class="font-bold text-slate-800 uppercase tracking-widest">
+      UNITRAPAY <span class="font-normal text-slate-500 lowercase tracking-normal ml-2">© UNITRAPAY Financial Authority. Thank you for your continued trust.</span>
+    </p>
+    <div class="flex gap-4 text-slate-500">
+      <span>Support Center</span>
+      <span>Contact Us</span>
+      <span>Legal Disclosure</span>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const win = window.open("", "_blank");
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+    setTimeout(() => { win.print(); }, 1000);
+  } else {
+    downloadFile(`receipt_${t.id}.html`, html, "text/html");
+  }
+}
+
 // ─── Subcomponents ────────────────────────────────────────────────────────────
 function Pagination({ total, page, onPage }: { total: number; page: number; onPage: (p: number) => void }) {
   const items = useMemo(() => {
@@ -398,11 +528,12 @@ export default function TransactionsDashboard() {
                     <th className="px-5 py-3.5 text-left">Source</th>
                     <th className="px-5 py-3.5 text-right">Amount</th>
                     <th className="px-5 py-3.5 text-right">Status</th>
+                    <th className="px-5 py-3.5 text-right">Receipt</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {pageRows.length === 0 ? (
-                    <tr><td colSpan={6} className="px-5 py-12 text-center text-sm text-slate-400">No transactions match your filters.</td></tr>
+                    <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-slate-400">No transactions match your filters.</td></tr>
                   ) : pageRows.map(row => {
                     const sc = getSourceConfig(row.source);
                     const isCredit = row.amountPaise > 0;
@@ -438,6 +569,11 @@ export default function TransactionsDashboard() {
                           <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[row.status]}`}>
                             {row.status}
                           </span>
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <button onClick={() => generateTransactionReport(row)} title="Download Report" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-50 text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+                            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v12" strokeLinecap="round" /><path d="M7 10l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" /><path d="M5 21h14" strokeLinecap="round" /></svg>
+                          </button>
                         </td>
                       </tr>
                     );

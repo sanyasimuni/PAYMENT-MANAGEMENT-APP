@@ -127,6 +127,111 @@ function Sparkline({ data }: { data: number[] }) {
   );
 }
 
+// ─── Export logic ─────────────────────────────────────────────────────────
+
+function exportCsv(txns: LiveTxn[]) {
+  const header = "Transaction ID,Date,Merchant,Category,Source,Amount,Status\n";
+  const rows = txns.map(t => `${t.id},${new Date(t.time).toLocaleString()},"${t.merchant}",${t.category},${t.source},${t.amount},SUCCESS`).join("\n");
+  const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `ledger_export_${Date.now()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function generatePdfReceipt(txn: LiveTxn) {
+  const isCredit = txn.amount > 0;
+  const sign = isCredit ? "+" : "−";
+  const absValue = Math.abs(txn.amount);
+  const displayAmount = `${sign}${inr(absValue)}`;
+  const timeStr = new Date(txn.time).toLocaleTimeString('en-IN', { hour12: false });
+  const dateStr = new Date(txn.time).toLocaleDateString('en-IN');
+  
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Receipt - ${txn.id}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { size: A4; margin: 0; }
+  </style>
+</head>
+<body class="p-12 max-w-4xl mx-auto">
+  <div class="bg-slate-900 rounded-xl p-8 text-white flex justify-between items-center mb-8 shadow-lg">
+    <div>
+      <div class="flex items-center gap-2 mb-3">
+        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        <span class="text-[8px] font-bold uppercase tracking-[0.2em] text-slate-300">Live Digital Ledger</span>
+      </div>
+      <h1 class="text-[52px] leading-none font-bold tracking-tight mb-3">${displayAmount}</h1>
+      <p class="text-[8px] font-bold uppercase tracking-widest text-[#94a3b8]">Verified Transaction • ${dateStr} ${timeStr} IST</p>
+    </div>
+    <div class="bg-white/10 border border-white/20 rounded-lg p-5">
+      <p class="text-[8px] font-bold uppercase tracking-widest text-slate-400 mb-1">Status</p>
+      <p class="text-sm font-bold text-white tracking-wide uppercase">Verified Processing</p>
+    </div>
+  </div>
+
+  <div class="flex gap-6">
+    <div class="w-3/5 space-y-6">
+      <div class="bg-white rounded-xl p-8 border border-slate-100 shadow-sm">
+        <h2 class="text-[17px] font-bold text-slate-800 mb-8">Transaction Narrative</h2>
+        
+        <div class="grid grid-cols-2 gap-y-8 gap-x-4 border-b border-slate-50 pb-6 mb-6">
+          <div>
+            <p class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-1">Merchant</p>
+            <p class="text-sm font-bold text-slate-900">${txn.merchant}</p>
+          </div>
+          <div>
+            <p class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-1">Category</p>
+            <p class="text-sm font-bold text-slate-900">${txn.category}</p>
+          </div>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-y-6 gap-x-4">
+          <div>
+            <p class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-1">Payment Source</p>
+            <p class="text-xs font-bold text-slate-900">${txn.source}</p>
+          </div>
+          <div>
+            <p class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-1">Trace ID</p>
+            <p class="text-[10px] font-mono font-bold text-slate-900 tracking-wider">UL-RTX-${txn.id.slice(0, 8).toUpperCase()}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="w-2/5 flex flex-col gap-6">
+      <div class="bg-white rounded-xl p-8 border border-slate-100 shadow-sm flex-1 flex flex-col">
+        <h2 class="text-sm font-bold text-slate-800 mb-2">Verified Payment</h2>
+        <p class="text-[9px] text-slate-500 leading-relaxed mb-8">Secure encrypted payload processed along universally accessible settlement rails.</p>
+        
+        <div class="flex justify-between text-[11px] font-bold text-slate-800 border-b border-slate-100 pb-3 mb-3 mt-auto">
+          <span>Network Routing Fee</span><span>₹0.00</span>
+        </div>
+        <div class="flex justify-between text-[11px] font-bold text-slate-800">
+          <span>Taxes / GST</span><span>₹${(absValue * 0.18).toFixed(2)}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const win = window.open("", "_blank");
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+    setTimeout(() => { win.print(); }, 1000);
+  }
+}
+
 // ─── Live transaction row ─────────────────────────────────────────────────
 function TxnRow({ txn, isNew, onViewReceipt }: { txn: LiveTxn; isNew: boolean, onViewReceipt: (t: LiveTxn) => void }) {
   const [fresh, setFresh] = useState(isNew);
@@ -179,6 +284,7 @@ function TxnRow({ txn, isNew, onViewReceipt }: { txn: LiveTxn; isNew: boolean, o
                👁️
              </button>
              <button 
+               onClick={() => generatePdfReceipt(txn)}
                className="h-7 w-7 flex items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
                title="Download Report"
              >
@@ -322,7 +428,7 @@ function ReceiptModal({ txn, onClose }: { txn: LiveTxn | null, onClose: () => vo
             </div>
             <div className="flex gap-3">
                <button onClick={onClose} className="flex-1 h-12 rounded-xl bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-all">Close</button>
-               <button className="flex-1 h-12 rounded-xl bg-blue-600 font-bold text-white shadow-lg shadow-blue-500/20 hover:bg-blue-500 transition-all">Download</button>
+               <button onClick={() => generatePdfReceipt(txn)} className="flex-1 h-12 rounded-xl bg-blue-600 font-bold text-white shadow-lg shadow-blue-500/20 hover:bg-blue-500 transition-all">Download PDF</button>
             </div>
          </div>
       </div>
@@ -648,13 +754,7 @@ export default function RealtimeDashboard({ plan = "FREE", justUpgraded = false 
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <QuickActions 
-        onSend={() => setIsSendOpen(true)} 
-        onReceive={() => {}} 
-      />
 
-      {/* Stats cards */}
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {statCards.map(c => (
@@ -766,8 +866,8 @@ export default function RealtimeDashboard({ plan = "FREE", justUpgraded = false 
                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                Live
              </div>
-             <button className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-white/70 uppercase tracking-widest transition-all">
-               📥 Download All
+             <button onClick={() => exportCsv(transactions)} className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-black text-white/70 uppercase tracking-widest transition-all">
+               📥 Download All (CSV)
              </button>
           </div>
 
